@@ -29,7 +29,7 @@ export const ANIMATE_BUDGET_MS = 52000;
 /** 剩下的時間不夠一個模型正常回應時，就不再重試。 */
 const MIN_RETRY_MS = 10000;
 
-const VOCAB = `scene（場景）：snow 雪地公園、beach 海邊、city 城市街道、forest 森林、park 草地公園、room 家裡客廳、sea 海底（魚、章魚、鯊魚等會游的動物會浮在水中；海底不用 weather）
+const VOCAB = `scene（場景）：snow 雪地公園、beach 海邊、city 城市街道、forest 森林、park 草地公園、room 家裡客廳、sea 海底（魚、章魚、鯊魚等會游的動物會浮在水中；海底不用 weather）、desert 沙漠、mushroom 蘑菇森林（童話、精靈故事也適合）、candy 糖果王國（甜點、零食主題）
 time：day 白天、sunset 黃昏、night 晚上
 weather：none、snow 下雪、rain 下雨、leaves 落葉、petals 花瓣、stars 星星
 mood（決定配樂）：happy 歡樂、playful 俏皮、epic 熱血、calm 溫馨、tense 緊張、sad 感傷
