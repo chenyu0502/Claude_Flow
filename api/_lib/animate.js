@@ -29,7 +29,7 @@ export const ANIMATE_BUDGET_MS = 52000;
 /** 剩下的時間不夠一個模型正常回應時，就不再重試。 */
 const MIN_RETRY_MS = 10000;
 
-const VOCAB = `scene（場景）：snow 雪地公園、beach 海邊、city 城市街道、forest 森林、park 草地公園、room 家裡客廳
+const VOCAB = `scene（場景）：snow 雪地公園、beach 海邊、city 城市街道、forest 森林、park 草地公園、room 家裡客廳、sea 海底（魚、章魚、鯊魚等會游的動物會浮在水中；海底不用 weather）
 time：day 白天、sunset 黃昏、night 晚上
 weather：none、snow 下雪、rain 下雨、leaves 落葉、petals 花瓣、stars 星星
 mood（決定配樂）：happy 歡樂、playful 俏皮、epic 熱血、calm 溫馨、tense 緊張、sad 感傷
@@ -63,7 +63,7 @@ ${VOCAB}
 4. 丟東西用 throw，道具要先在手上（holder）或先 pickup；丟雪球不用事先準備，prop 填 snowball 即可。
 5. 鏡頭 3～6 個：從 wide 開始，在重要時刻用 medium 或 close 對準角色，最後回到 wide。
 6. 台詞（talk 的 text）每句 14 字以內；字幕 1～2 句，12 字以內；全部用台灣繁體中文。
-7. 使用者要的東西引擎沒有時，用最接近的代替（例如獅子→老虎，狐狸、狼→狗，餐廳→家裡客廳），並在 note 用一句話說明替換了什麼；沒有替換時 note 留空。
+7. 使用者要的東西引擎沒有時，用最接近的代替（例如獅子→老虎，狐狸、狼→狗，餐廳→家裡客廳，水族館→海底），並在 note 用一句話說明替換了什麼；沒有替換時 note 留空。
 8. 故事裡有「出現、找到、回來、離開」時，用畫面外的位置：例如走失的貓一開始放在 110，被找到時才 walk 進來；離開的角色最後 walk 到 -10 或 110。
 9. title 是 12 字以內的片名。
 只回覆一個 JSON 物件，不要其他文字。格式範例：
