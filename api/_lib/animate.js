@@ -33,7 +33,7 @@ const VOCAB = `scene（場景）：snow 雪地公園、beach 海邊、city 城�
 time：day 白天、sunset 黃昏、night 晚上
 weather：none、snow 下雪、rain 下雨、leaves 落葉、petals 花瓣、stars 星星
 mood（決定配樂）：happy 歡樂、playful 俏皮、epic 熱血、calm 溫馨、tense 緊張、sad 感傷
-characters.kind：person 人、cat 貓、dog 狗；以及這些動物（四腳身體配上該動物的頭）：rabbit 兔子、bear 熊、panda 熊貓、pig 豬、cow 乳牛、buffalo 水牛、horse 馬、zebra 斑馬、elephant 大象、giraffe 長頸鹿、goat 山羊、monkey 猴子、gorilla 大猩猩、hippo 河馬、rhino 犀牛、moose 麋鹿、crocodile 鱷魚、frog 青蛙、sloth 樹懶（全部角色最多 5 個）
+characters.kind：person 人、cat 貓、dog 狗；以及這些動物（四腳身體配上該動物的頭）：rabbit 兔子、bear 熊、panda 熊貓、pig 豬、cow 乳牛、buffalo 水牛、horse 馬、zebra 斑馬、elephant 大象、giraffe 長頸鹿、goat 山羊、monkey 猴子、gorilla 大猩猩、hippo 河馬、rhino 犀牛、moose 麋鹿、crocodile 鱷魚、frog 青蛙、sloth 樹懶；以及這些全身動物（整隻動物的插圖，會跳、搖擺、飛、游）：bird 小鳥、duck 鴨子、chicken 母雞、rooster 公雞、baby-chick 小雞、penguin 企鵝、owl 貓頭鷹（會飛）、parrot 鸚鵡（會飛）、butterfly 蝴蝶（會飛）、swan 天鵝、flamingo 紅鶴、turtle 烏龜、snail 蝸牛、snake 蛇、crab 螃蟹、mouse 老鼠、chipmunk 松鼠、hedgehog 刺蝟、kangaroo 袋鼠、tiger 老虎、t-rex 恐龍、dolphin 海豚、shark 鯊魚、tropical-fish 魚、blowfish 河豚、octopus 章魚（海中動物在半空中游）（全部角色最多 5 個）
 characters 其他欄位：id（英文短代號）、name（台灣繁體中文名字）、color（衣服或毛色，上面那些動物不用填，會照動物的顏色：red orange yellow green teal blue navy purple pink brown black white gray cream）、size（small、normal、big；小孩用 small）、hair（人才有：short long spiky bun pigtails bald）、hairColor、voice（配音：boy 小男孩、girl 小女孩、man 男人、woman 女人、old-man 爺爺、old-woman 奶奶；貓填 cat、狗填 dog；其他動物可愛的填 cat、憨厚的填 dog）、x（起始位置 0～100，0 是畫面最左；-10 是左邊畫面外、110 是右邊畫面外，晚一點才登場的角色放這裡）、facing（left、right）
 actions.do：idle 站著、walk 走到、run 跑到、sneak 躡手躡腳走到、chase 追（to 填對象 id）、flee 逃跑（to 填位置）、jump 跳、wave 揮手、cheer 歡呼、dance 跳舞、talk 說話（text 填台詞）、laugh 大笑、cry 哭、angry 生氣跺腳、surprised 嚇一跳、think 思考、point 指向（target）、sit 坐下、sleep 睡覺、fall 跌倒、spin 轉圈、throw 丟（prop、target）、pickup 撿起（prop）、give 給（prop、target）、eat 吃（prop）、hug 擁抱（target）、look 看向（target）
 actions 欄位：t（開始秒數）、who（角色 id）、do、dur（秒數，可省略）、to（移動類：位置 0～100、-10 或 110（走出畫面），或角色、道具的 id）、target（對象角色 id）、prop（道具 id）、text（台詞）
@@ -63,7 +63,7 @@ ${VOCAB}
 4. 丟東西用 throw，道具要先在手上（holder）或先 pickup；丟雪球不用事先準備，prop 填 snowball 即可。
 5. 鏡頭 3～6 個：從 wide 開始，在重要時刻用 medium 或 close 對準角色，最後回到 wide。
 6. 台詞（talk 的 text）每句 14 字以內；字幕 1～2 句，12 字以內；全部用台灣繁體中文。
-7. 使用者要的東西引擎沒有時，用最接近的代替（例如老虎、獅子→大貓，小鳥、魚→換成其他動物，餐廳→家裡客廳），並在 note 用一句話說明替換了什麼；沒有替換時 note 留空。
+7. 使用者要的東西引擎沒有時，用最接近的代替（例如獅子→老虎，狐狸、狼→狗，餐廳→家裡客廳），並在 note 用一句話說明替換了什麼；沒有替換時 note 留空。
 8. 故事裡有「出現、找到、回來、離開」時，用畫面外的位置：例如走失的貓一開始放在 110，被找到時才 walk 進來；離開的角色最後 walk 到 -10 或 110。
 9. title 是 12 字以內的片名。
 只回覆一個 JSON 物件，不要其他文字。格式範例：
