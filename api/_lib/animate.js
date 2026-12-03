@@ -40,7 +40,7 @@ actions.do：idle 站著、walk 走到、run 跑到、sneak 躡手躡腳走到�
 actions 欄位：t（開始秒數）、who（角色 id）、do、dur（秒數，可省略）、to（移動類：位置 0～100、-10 或 110（走出畫面），或角色、道具的 id）、target（對象角色 id）、prop（道具 id）、text（台詞）
 props.kind：ball 球、snowball 雪球、fish 魚、bone 骨頭、gift 禮物、cake 蛋糕、flower 花、balloon 氣球、star 星星、heart 愛心、book 書、apple 蘋果、icecream 冰淇淋、umbrella 雨傘、banana 香蕉、strawberry 草莓、watermelon 西瓜、grapes 葡萄、carrot 紅蘿蔔、bread 麵包、burger 漢堡、pizza 披薩、donut 甜甜圈、cookie 餅乾、lollipop 棒棒糖、candy 糖果、riceball 飯糰、dumpling 餃子、milk 牛奶、drink 熱飲、sushi 壽司、teddy 泰迪熊、kite 風箏、soccer 足球、basketball 籃球、guitar 吉他、drum 鼓、crayon 蠟筆、pencil 鉛筆、backpack 書包、crown 皇冠、wand 魔法棒、key 鑰匙、letter 信、sunflower 向日葵、rose 玫瑰、bouquet 花束、phone 手機、camera 相機、gem 寶石、trophy 獎盃、popper 拉炮、lantern 燈籠、skateboard 滑板；大型（只能放在地上當場景擺設，不能撿、丟、送、吃）：car 汽車、bus 公車、bicycle 腳踏車、scooter 滑板車、xmastree 聖誕樹、campfire 營火
 props 欄位：id、kind、x（在地上的位置）或 holder（一開始拿在誰手上）、color
-effects.kind：impact 撞擊、sparkle 閃亮、hearts 愛心、confetti 彩帶、question 問號、exclaim 驚嘆號、zzz 睡覺、sweat 汗滴、smoke 一陣煙；effects 欄位：t、kind、at（角色 id）
+effects.kind：impact 撞擊、sparkle 閃亮、hearts 愛心、confetti 彩帶、question 問號、exclaim 驚嘆號、zzz 睡覺、sweat 汗滴、smoke 一陣煙；以及頭上冒出的動態表情：idea 靈光一閃、music 音符、fire 熱血火焰、star 閃亮星星、love 愛心眼、cry 大哭、lol 笑翻、shock 嚇壞、thinking 思考中、mindblown 腦袋爆炸、party 派對、clap 拍手、strong 加油、angry 氣炸、ghost 鬼、hundred 一百分；天空特效：fireworks 煙火、rainbow 彩虹、lightning 閃電；effects 欄位：t、kind、at（角色 id）
 camera.shot：wide 全景、medium 中景、close 特寫；camera 欄位：t、shot、on（角色 id，全景不用）
 captions 欄位：t、dur、text（台灣繁體中文，12 字以內）、pos（top、bottom、center）`;
 
