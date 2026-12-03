@@ -13,7 +13,7 @@ import { describeError, resolveKey } from './flights.js';
 import { searchJson } from './gemini-search.js';
 
 export const PROMPT_MAX = 300;
-const DURATIONS = [8, 12, 16];
+const DURATIONS = [8, 12, 16, 20];
 
 /**
  * 寫劇本用的模型順序。不同於旅遊規劃（要上網搜尋）：
@@ -36,9 +36,9 @@ mood（決定配樂）：happy 歡樂、playful 俏皮、epic 熱血、calm 溫�
 characters.kind：person 人、cat 貓、dog 狗；以及這些動物（四腳身體配上該動物的頭）：rabbit 兔子、bear 熊、panda 熊貓、pig 豬、cow 乳牛、buffalo 水牛、horse 馬、zebra 斑馬、elephant 大象、giraffe 長頸鹿、goat 山羊、monkey 猴子、gorilla 大猩猩、hippo 河馬、rhino 犀牛、moose 麋鹿、crocodile 鱷魚、frog 青蛙、sloth 樹懶；以及這些全身動物（整隻動物的插圖，會跳、搖擺、飛、游）：bird 小鳥、duck 鴨子、chicken 母雞、rooster 公雞、baby-chick 小雞、penguin 企鵝、owl 貓頭鷹（會飛）、parrot 鸚鵡（會飛）、butterfly 蝴蝶（會飛）、swan 天鵝、flamingo 紅鶴、turtle 烏龜、snail 蝸牛、snake 蛇、crab 螃蟹、mouse 老鼠、chipmunk 松鼠、hedgehog 刺蝟、kangaroo 袋鼠、tiger 老虎、t-rex 恐龍、dolphin 海豚、shark 鯊魚、tropical-fish 魚、blowfish 河豚、octopus 章魚（海中動物在半空中游）（全部角色最多 5 個）
 characters.kind 也可以寫更精確的動物：shiba 柴犬、husky 哈士奇、wolf 狼（都算狗）、fox 狐狸（算貓）、deer 鹿、donkey 驢、alpaca 羊駝、bull 公牛；3D 動畫風會換成對應的 3D 模型。人物的 name 寫職業（醫生、護士、廚師、工人、農夫、老師、老闆、警察、牛仔、海盜、忍者、巫師、女巫、騎士、國王、公主）時，3D 動畫風會穿上對應的服裝
 characters 其他欄位：id（英文短代號）、name（台灣繁體中文名字）、color（衣服或毛色，上面那些動物不用填，會照動物的顏色：red orange yellow green teal blue navy purple pink brown black white gray cream）、size（small、normal、big；小孩用 small）、hair（人才有：short long spiky bun pigtails bald）、hairColor、voice（配音：boy 小男孩、girl 小女孩、man 男人、woman 女人、old-man 爺爺、old-woman 奶奶；貓填 cat、狗填 dog；其他動物可愛的填 cat、憨厚的填 dog）、x（起始位置 0～100，0 是畫面最左；-10 是左邊畫面外、110 是右邊畫面外，晚一點才登場的角色放這裡）、facing（left、right）
-actions.do：idle 站著、walk 走到、run 跑到、sneak 躡手躡腳走到、chase 追（to 填對象 id）、flee 逃跑（to 填位置）、jump 跳、wave 揮手、cheer 歡呼、dance 跳舞、talk 說話（text 填台詞）、laugh 大笑、cry 哭、angry 生氣跺腳、surprised 嚇一跳、think 思考、point 指向（target）、sit 坐下、sleep 睡覺、fall 跌倒、spin 轉圈、throw 丟（prop、target）、pickup 撿起（prop）、give 給（prop、target）、eat 吃（prop）、hug 擁抱（target）、look 看向（target）
-actions 欄位：t（開始秒數）、who（角色 id）、do、dur（秒數，可省略）、to（移動類：位置 0～100、-10 或 110（走出畫面），或角色、道具的 id）、target（對象角色 id）、prop（道具 id）、text（台詞）
-props.kind：ball 球、snowball 雪球、fish 魚、bone 骨頭、gift 禮物、cake 蛋糕、flower 花、balloon 氣球、star 星星、heart 愛心、book 書、apple 蘋果、icecream 冰淇淋、umbrella 雨傘、banana 香蕉、strawberry 草莓、watermelon 西瓜、grapes 葡萄、carrot 紅蘿蔔、bread 麵包、burger 漢堡、pizza 披薩、donut 甜甜圈、cookie 餅乾、lollipop 棒棒糖、candy 糖果、riceball 飯糰、dumpling 餃子、milk 牛奶、drink 熱飲、sushi 壽司、teddy 泰迪熊、kite 風箏、soccer 足球、basketball 籃球、guitar 吉他、drum 鼓、crayon 蠟筆、pencil 鉛筆、backpack 書包、crown 皇冠、wand 魔法棒、key 鑰匙、letter 信、sunflower 向日葵、rose 玫瑰、bouquet 花束、phone 手機、camera 相機、gem 寶石、trophy 獎盃、popper 拉炮、lantern 燈籠、skateboard 滑板；大型（只能放在地上當場景擺設，不能撿、丟、送、吃）：car 汽車、bus 公車、bicycle 腳踏車、scooter 滑板車、xmastree 聖誕樹、campfire 營火
+actions.do：idle 站著、walk 走到、run 跑到、sneak 躡手躡腳走到、chase 追（to 填對象 id）、flee 逃跑（to 填位置）、jump 跳、wave 揮手、cheer 歡呼、dance 跳舞、talk 說話（text 填台詞）、laugh 大笑、cry 哭、angry 生氣跺腳、surprised 嚇一跳、think 思考、point 指向（target）、sit 坐下、sleep 睡覺、fall 跌倒、spin 轉圈、throw 丟（prop、target；同時砸中好幾個人時 target 填陣列，例如 ["a","b"]；target 也可以填雪人道具的 id）、pickup 撿起（prop）、give 給（prop、target）、eat 吃（prop）、hug 擁抱（target）、look 看向（target）、duck 蹲下閃躲（丟過來的東西會從頭上飛過，繼續飛去打中後面的雪人）、roll 滾雪球（prop 填雪球 id；滾越久雪球越大，滾 8 秒以上就是巨型雪球）、lift 舉起（prop；巨型雪球也舉得起來，之後用 throw 丟出去）
+actions 欄位：t（開始秒數）、who（角色 id）、do、dur（秒數，可省略）、to（移動類：位置 0～100、-10 或 110（走出畫面），或角色、道具的 id）、target（對象角色 id，throw 可以填陣列）、prop（道具 id）、text（台詞）
+props.kind：ball 球、snowball 雪球、fish 魚、bone 骨頭、gift 禮物、cake 蛋糕、flower 花、balloon 氣球、star 星星、heart 愛心、book 書、apple 蘋果、icecream 冰淇淋、umbrella 雨傘、banana 香蕉、strawberry 草莓、watermelon 西瓜、grapes 葡萄、carrot 紅蘿蔔、bread 麵包、burger 漢堡、pizza 披薩、donut 甜甜圈、cookie 餅乾、lollipop 棒棒糖、candy 糖果、riceball 飯糰、dumpling 餃子、milk 牛奶、drink 熱飲、sushi 壽司、teddy 泰迪熊、kite 風箏、soccer 足球、basketball 籃球、guitar 吉他、drum 鼓、crayon 蠟筆、pencil 鉛筆、backpack 書包、crown 皇冠、wand 魔法棒、key 鑰匙、letter 信、sunflower 向日葵、rose 玫瑰、bouquet 花束、phone 手機、camera 相機、gem 寶石、trophy 獎盃、popper 拉炮、lantern 燈籠、skateboard 滑板；大型（只能放在地上當場景擺設，不能撿、丟、送、吃）：snowman 雪人（笑咪咪的，被雪球打中帽子會飛掉，之後就沒有帽子）、car 汽車、bus 公車、bicycle 腳踏車、scooter 滑板車、xmastree 聖誕樹、campfire 營火
 props 欄位：id、kind、x（在地上的位置）或 holder（一開始拿在誰手上）、color
 effects.kind：impact 撞擊、sparkle 閃亮、hearts 愛心、confetti 彩帶、question 問號、exclaim 驚嘆號、zzz 睡覺、sweat 汗滴、smoke 一陣煙；以及頭上冒出的動態表情：idea 靈光一閃、music 音符、fire 熱血火焰、star 閃亮星星、love 愛心眼、cry 大哭、lol 笑翻、shock 嚇壞、thinking 思考中、mindblown 腦袋爆炸、party 派對、clap 拍手、strong 加油、angry 氣炸、ghost 鬼、hundred 一百分；天空特效：fireworks 煙火、rainbow 彩虹、lightning 閃電；effects 欄位：t、kind、at（角色 id）
 camera.shot：wide 全景、medium 中景、close 特寫；camera 欄位：t、shot、on（角色 id，全景不用）
@@ -67,6 +67,12 @@ ${VOCAB}
 7. 使用者要的東西引擎沒有時，用最接近的代替（例如獅子→老虎，狐狸、狼→狗，餐廳→家裡客廳，水族館→海底），並在 note 用一句話說明替換了什麼；沒有替換時 note 留空。
 8. 故事裡有「出現、找到、回來、離開」時，用畫面外的位置：例如走失的貓一開始放在 110，被找到時才 walk 進來；離開的角色最後 walk 到 -10 或 110。
 9. title 是 12 字以內的片名。
+10. 忠於故事：使用者寫到的每一個事件、動作、結果都要演出來，照故事的順序，一件都不能省略，也不要自己加故事沒有的情節（開場、結尾的小動作可以補）。寫完逐句對照使用者的描述檢查一次。
+11. 「從一開始就在旁邊做某件事」「同時」這類背景動作：從 t=0（或故事說的時間）開始，和其他角色的動作同時進行，dur 一直延續到故事說的時間點。例如妹妹一開始就在滾雪球、滾到最後變成巨型雪球：roll 從 t=0 開始，dur 一直到要舉起來之前。
+12. 閃躲：被丟的人 duck 的 t 比對方 throw 的 t 晚 0.2 秒、dur 1.2（雪球飛到時正好蹲著）；故事說雪球打到後面的東西時，把那個東西（例如 snowman）放在被丟的人背後（從丟的人看過去更遠的地方）。
+13. 互丟、混戰：兩人輪流 throw，每 0.6～0.9 秒一次，至少來回 4 次。互瞪用 angry 或 look，target 填對方。
+14. 一次砸中好幾個人：throw 的 target 填陣列；被砸中的人接著 fall。坐在地上笑：先 sit（dur 約 1 秒），緊接著 laugh，會繼續坐著笑。
+15. 使用者指定的秒數最多 20 秒；事件多的故事把時間排滿，每個事件至少 1 秒讓觀眾看清楚。
 只回覆一個 JSON 物件，不要其他文字。格式範例：
 ${EXAMPLE}`;
 
