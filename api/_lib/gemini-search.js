@@ -148,7 +148,9 @@ export function groundingSources(candidate) {
   return out;
 }
 
-async function callModel(target, { apiKey, systemInstruction, prompt, deadline, search = true, temperature, perModelTimeoutMs }) {
+async function callModel(target, { apiKey, systemInstruction, prompt, deadline, search = true, temperature, perModelTimeoutMs, thinking }) {
+  // 思考程度只有 Gemini 3 系列認得；其他模型不送，免得回 400
+  const think = thinking && /^gemini-3/.test(target) ? { thinkingConfig: { thinkingLevel: thinking } } : {};
   const url = `${GEMINI_BASE}/models/${encodeURIComponent(target)}:generateContent`;
   const res = await fetchWithRetry(url, {
     method: 'POST',
@@ -159,8 +161,8 @@ async function callModel(target, { apiKey, systemInstruction, prompt, deadline, 
       // search: false 時不上網（例如動畫製作寫劇本），直接要求模型回 JSON
       ...(search ? { tools: [{ google_search: {} }] } : {}),
       generationConfig: search
-        ? { temperature: temperature ?? 0.1 }
-        : { temperature: temperature ?? 0.9, responseMimeType: 'application/json' },
+        ? { temperature: temperature ?? 0.1, ...think }
+        : { temperature: temperature ?? 0.9, responseMimeType: 'application/json', ...think },
     }),
     timeoutMs: perModelTimeoutMs ?? PER_MODEL_TIMEOUT_MS,
     retries: 0, // 備援鏈本身就是重試
@@ -189,11 +191,12 @@ async function callModel(target, { apiKey, systemInstruction, prompt, deadline, 
 /**
  * 開啟 Google 搜尋，請模型查詢後以 JSON 回覆。
  * @param {{ apiKey: string, model?: string, models?: string[], systemInstruction: string, prompt: string, search?: boolean, temperature?: number,
- *           perModelTimeoutMs?: number, deadline?: number }} params
+ *           perModelTimeoutMs?: number, deadline?: number, thinking?: string }} params
  *   search 預設 true（開啟 Google 搜尋）；false 時不上網、要求模型直接回 JSON。
  *   models：自訂備援順序（取代預設的 DEFAULT_MODEL + FALLBACK_MODELS，model 仍排第一）。
  *   perModelTimeoutMs：單一模型最多等多久；不上網時回得快，縮短才能在模型卡住時還有時間換下一個。
  *   discover：預設 true；未指定 models 時，先列出這把金鑰可用的模型接在預設備援鏈後面。
+ *   thinking：Gemini 3 的思考程度（low、high…）；不給就用模型預設。寫動畫劇本用 low，速度快好幾倍。
  *   deadline：呼叫端自己的整段截止時間（Date.now() 基準），例如同一個請求裡要重試時共用；會再被 TOTAL_BUDGET_MS 夾住。
  * @returns {Promise<{ data: object, sources: {title:string, uri:string}[], model: string, fallbackFrom?: string }>}
  *   fallbackFrom：前面的模型失敗（例如額度用完）而改用其他模型時，記下原本的第一個模型。
