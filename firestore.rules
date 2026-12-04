@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Firestore Security Rules（規格見 CONTRACTS.md「Security Rules 規格」）
-// 只開放 users/{uid}、portfolios/{uid}、auditLogs/{logId}、trips/{tripId} 與 handan/{docId}，其他集合一律拒絕。
+// 只開放 users/{uid}、portfolios/{uid}、auditLogs/{logId}、trips/{tripId}、animate/{uid}/data/{kind} 與 handan/{docId}，其他集合一律拒絕。
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -219,6 +219,29 @@ service cloud.firestore {
         && validTrip(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---- 動畫製作的作品與角色 animate/{userId}/data/{kind} ----
+    // kind 只有 works（我的作品）與 cast（建立的角色）兩份；內容以 JSON 字串存在 json 欄位。
+    // 只有本人能讀寫自己的資料，不分享、不列出別人的。
+
+    function animateKinds() {
+      return ['works', 'cast'];
+    }
+
+    // 約 30 萬字元；中文 UTF-8 每字 3 bytes，仍在 Firestore 單一文件 1 MiB 上限內
+    function validAnimateData(d) {
+      return d.keys().hasOnly(['json', 'updatedAt'])
+        && d.keys().hasAll(['json', 'updatedAt'])
+        && d.json is string && d.json.size() > 0 && d.json.size() <= 300000
+        && d.updatedAt == request.time;
+    }
+
+    match /animate/{userId}/data/{kind} {
+      allow read: if activeUser() && request.auth.uid == userId && kind in animateKinds();
+      allow create, update: if activeUser() && request.auth.uid == userId && kind in animateKinds()
+        && validAnimateData(request.resource.data);
+      allow delete: if activeUser() && request.auth.uid == userId;
     }
 
     // 台股損益存摺（HanDan）：手機端唯讀。

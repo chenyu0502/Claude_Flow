@@ -15,7 +15,7 @@ export interface AnimateScriptResult {
 }
 
 export interface WriteScriptOptions {
-  /** 8、12 或 16 秒 */
+  /** 8、12、16 或 20 秒 */
   duration?: number;
   /** 使用者自己的 Gemini 金鑰（只放在請求標頭 X-Gemini-Key，後端優先使用） */
   geminiKey?: string;
@@ -46,6 +46,10 @@ export interface AnimateVoiceResult {
 
 export interface AnimateBridge {
   uid: string;
+  /** 讀取雲端的作品（works）或角色（cast）；value 為 null 表示雲端還沒有存過 */
+  loadData?(kind: 'works' | 'cast'): Promise<{ ok: boolean; value?: unknown; reason?: string }>;
+  /** 把整份作品或角色清單存到雲端（覆蓋） */
+  saveData?(kind: 'works' | 'cast', value: unknown): Promise<{ ok: boolean; reason?: string }>;
   writeScript(prompt: string, opts?: WriteScriptOptions): Promise<AnimateScriptResult>;
   /** 整部動畫的台詞一次配音（/api/animate/voice）；失敗時 available: false，網頁端改用瀏覽器內建語音 */
   speak(lines: VoiceLine[], opts?: { mood?: string; geminiKey?: string }): Promise<AnimateVoiceResult>;
@@ -108,9 +112,15 @@ export function speak(
   return callApi<AnimateVoiceResult>('/api/animate/voice', { lines, mood: opts.mood }, getIdToken, opts.geminiKey, '配音失敗', fetchImpl);
 }
 
-export function createAnimateBridge(uid: string, getIdToken: () => Promise<string>): AnimateBridge {
+export interface AnimateDataStore {
+  load(kind: 'works' | 'cast'): Promise<{ ok: boolean; value?: unknown; reason?: string }>;
+  save(kind: 'works' | 'cast', value: unknown): Promise<{ ok: boolean; reason?: string }>;
+}
+
+export function createAnimateBridge(uid: string, getIdToken: () => Promise<string>, data?: AnimateDataStore): AnimateBridge {
   return {
     uid,
+    ...(data ? { loadData: (kind: 'works' | 'cast') => data.load(kind), saveData: (kind: 'works' | 'cast', value: unknown) => data.save(kind, value) } : {}),
     writeScript: (prompt, opts) => writeScript(getIdToken, prompt, opts),
     speak: (lines, opts) => speak(getIdToken, lines, opts),
   };

@@ -34,6 +34,7 @@
 - **旅遊規劃的餐廳查詢（`POST /api/travel/restaurants`）**：同一套做法，依地區或景點、日期與時間、用餐時段、料理、每人預算、飲食限制與旅伴，查附近的餐廳：料理、交通、每人價位與全體估算、多網站評比、訂位需求與方式、開放訂位時間、營業與公休、招牌菜、親子與飲食限制說明、管道與來源。網站不代為訂位。旅遊規劃頁面透過 `window.ClaudeFlowTravel.searchRestaurants()` 呼叫。
 - **Gemini 額度用完自動換模型**（`api/_lib/gemini-search.js`）：先試預設備援鏈（`DEFAULT_MODEL` + `FALLBACK_MODELS`），再接上這把金鑰實際可用的其他 Gemini 文字模型（列模型清單、快取 6 小時，新版本優先、pro 最後），最多 10 個、受 52 秒預算限制。額度用完的模型在同一個函式實例內 1 小時（每分鐘限制則 2 分鐘）排到最後。改用備援模型時，結果的 `note` 開頭會註記、並回傳 `fallbackFrom`；全部用完時說明試過幾個模型。
 - **旅遊規劃的使用者金鑰**：使用者可在旅遊規劃頁面輸入自己的 Gemini 金鑰（只存在瀏覽器、依帳號分開）。`TravelBridge` 的各查詢方法接受 `{ geminiKey }`，以 `X-Gemini-Key` 標頭送出，後端優先使用（`flights.js` 的 `resolveKey`）。`POST /api/travel/key-check` 只列出金鑰可用的模型來確認有效，不消耗查詢額度。
+- **動畫製作的作品與角色（Firestore `animate/{uid}/data/{works|cast}`）**：動畫製作本身不載入 Firebase。`src/animate-gate.ts` 通過登入檢查後，把 `src/animate-store.ts` 的讀寫（`loadData`、`saveData`）放進 `window.ClaudeFlowAnimate`。每人兩份文件：`works`（我的作品）與 `cast`（演員班底），內容是 JSON 字串（`json` 欄位，30 萬字元以內）。只有本人能讀寫（規則與測試：`firestore.rules`、`tests/rules/animate.rules.test.ts`）。
 - **旅遊規劃的行程（Firestore `trips/{tripId}`）**：旅遊規劃本身不載入 Firebase。`src/travel-gate.ts` 通過登入檢查後，把 `src/travel-store.ts` 的存取介面以 `window.ClaudeFlowTravel` 提供給它。分享方式是「知道連結就能看」：登入且未停用的使用者可以用 ID 讀單一份行程，但只能列出自己的行程；只有建立者能修改與刪除（規則與測試：`firestore.rules`、`tests/rules/trips.rules.test.ts`）。
 
 ## 動畫製作的劇本生成
@@ -69,7 +70,7 @@ npm run typecheck
 
 沿用原台股分析的 Firebase 專案，你用同一個 Google 帳號登入就會看到原本的持股。
 
-1. **發布規則與索引**：規則見下；個人資料頁的「帳號活動」需要 `auditLogs`（`actorUid` + `createdAt`）的複合索引，定義在 `firestore.indexes.json`，用 `npx firebase deploy --only firestore --project myfirebase-22090` 會一起建立。**規則**：`firestore.rules` 已包含 `myfirebase-22090` 上的全部規則（`users`、`auditLogs`、`portfolios`、旅遊規劃的 `trips`，以及台股損益存摺 HanDan 手機端用的 `handan`，2026-11-12 從 Console 併入）。把整份貼到 Console → Firestore → 規則 發布，或執行 `npx firebase deploy --only firestore:rules --project myfirebase-22090`。之後改規則一律改這個檔案，不要只在 Console 上改，否則下次部署會被覆蓋。
+1. **發布規則與索引**：規則見下；個人資料頁的「帳號活動」需要 `auditLogs`（`actorUid` + `createdAt`）的複合索引，定義在 `firestore.indexes.json`，用 `npx firebase deploy --only firestore --project myfirebase-22090` 會一起建立。**規則**：`firestore.rules` 已包含 `myfirebase-22090` 上的全部規則（`users`、`auditLogs`、`portfolios`、旅遊規劃的 `trips`、動畫製作的 `animate`，以及台股損益存摺 HanDan 手機端用的 `handan`，2026-11-12 從 Console 併入）。把整份貼到 Console → Firestore → 規則 發布，或執行 `npx firebase deploy --only firestore:rules --project myfirebase-22090`。之後改規則一律改這個檔案，不要只在 Console 上改，否則下次部署會被覆蓋。
 2. **Authentication → Sign-in method**：Google 已啟用；要用 Email/密碼或 GitHub 再另外啟用（GitHub 需先到 GitHub → Settings → Developer settings → OAuth Apps 新建，Callback URL 填 `https://myfirebase-22090.firebaseapp.com/__/auth/handler`）。
 3. **Authentication → Settings → Authorized domains**：加入 Claude Flow 的 Vercel 網域。
 4. **Vercel**：匯入 GitHub repo，框架選 Vite，環境變數填 `VITE_FIREBASE_*`（`VITE_USE_EMULATOR=false`），旅遊規劃的航班查詢另需 `GEMINI_API_KEY`（選填，可選 `GEMINI_MODEL` 覆寫模型）。`FINMIND_TOKEN`、`GEMINI_API_KEY` 屬於台股，設在台股的 Vercel 專案。`vercel.json` 已設定好 SPA 轉址、`/stock/` 與 `/api/` 轉送到台股專案，以及 `/assets/` 的長期快取（檔名帶內容雜湊，改版就換檔名；唯一不帶雜湊的 `interior-gate.js` 排除在外，以免使用者一直拿到舊版登入檢查）。

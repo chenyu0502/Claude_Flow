@@ -49,3 +49,18 @@ describe('speak', () => {
     expect(r.reason).toMatch(/配音失敗.*504/);
   });
 });
+
+describe('作品與角色的雲端存取', () => {
+  it('有資料存取介面時，bridge 提供 loadData／saveData 並轉給它', async () => {
+    const load = vi.fn().mockResolvedValue({ ok: true, value: [{ id: 'a' }] });
+    const save = vi.fn().mockResolvedValue({ ok: true });
+    const b = createAnimateBridge('u1', async () => 't', { load, save });
+    expect(await b.loadData!('cast')).toEqual({ ok: true, value: [{ id: 'a' }] });
+    await b.saveData!('works', [1]);
+    expect(load).toHaveBeenCalledWith('cast');
+    expect(save).toHaveBeenCalledWith('works', [1]);
+  });
+  it('沒有資料存取介面時不提供（動畫製作改用瀏覽器儲存）', () => {
+    expect(createAnimateBridge('u1', async () => 't').loadData).toBeUndefined();
+  });
+});
