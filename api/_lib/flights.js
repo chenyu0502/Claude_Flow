@@ -7,7 +7,7 @@
  * - 否則使用伺服器的 GEMINI_API_KEY（免費額度，所有登入的 Claude Flow 使用者共用）。
  */
 
-import { isLocationBlocked, isQuotaExhausted, isSearchNotAllowed, searchJson } from './gemini-search.js';
+import { isBusy, isLocationBlocked, isQuotaExhausted, isSearchNotAllowed, searchJson } from './gemini-search.js';
 
 const IATA_RE = /^[A-Z]{3}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -118,6 +118,7 @@ export function describeError(err, keySource) {
   if (isSearchNotAllowed(m)) return `${whose}的方案不能使用 Google 搜尋，請按「改用 claude.ai 查詢」。`;
   if (/JSON/i.test(m)) return '查詢結果格式不完整，請再試一次。';
   if (/abort|timeout|逾時/i.test(m)) return '查詢逾時（超過約 50 秒），請再試一次。';
+  if (isBusy(m)) return 'Google 的 Gemini 模型目前使用的人太多，暫時忙碌（不是額度用完），請過一兩分鐘再試。';
   return '查詢失敗，請稍後再試，或按「改用 claude.ai 查詢」。';
 }
 

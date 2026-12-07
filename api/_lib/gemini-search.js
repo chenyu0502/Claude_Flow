@@ -28,6 +28,11 @@ export const isLocationBlocked = (m) => /location is not supported/i.test(m);
 const isModelUnavailable = (m) => /no longer available|not found|is not supported/i.test(m);
 export const isQuotaExhausted = (m) => /429|quota|RESOURCE_EXHAUSTED/i.test(m);
 const isTransient = (m) => /abort|timeout|逾時|50[023]|overload|UNAVAILABLE/i.test(m);
+/** 模型暫時忙碌（伺服器回 500、502、503）：很快就被拒絕，等一下再試多半會好 */
+export const isBusy = (m) => /50[023]|overload|UNAVAILABLE|high demand/i.test(m) && !/abort|timeout|逾時/i.test(m);
+/** 全部模型都忙碌時，最多整輪試幾次、第 n 輪前等 n 倍的時間 */
+const BUSY_PASSES = 4;
+const BUSY_WAIT_MS = 2500;
 /** 這把金鑰（或這個方案）不能使用搜尋功能 */
 export const isSearchNotAllowed = (m) => /google_search|grounding|search.*not (supported|enabled|available)|billing/i.test(m);
 
@@ -215,18 +220,32 @@ export async function searchJson(params) {
   chain = deprioritize(params.apiKey, chain).slice(0, MAX_CHAIN);
   let lastError;
   const tried = [];
-  for (const model of chain) {
-    if (deadline - Date.now() <= MIN_MODEL_ATTEMPT_MS) break;
-    tried.push(model);
-    try {
-      return { ...(await callModel(model, { ...params, deadline })), model, ...(tried.length > 1 ? { fallbackFrom: tried[0] } : {}) };
-    } catch (err) {
-      lastError = err;
-      if (isLocationBlocked(err.message)) throw err;
-      if (isQuotaExhausted(err.message)) markExhausted(params.apiKey, model, err.message);
-      const worthRetrying =
-        isModelUnavailable(err.message) || isQuotaExhausted(err.message) || isTransient(err.message);
-      if (!worthRetrying) throw err;
+  // 每個模型都只是暫時忙碌（503 之類，很快就被拒絕）時，整段時間其實還很多：
+  // 等一下再整輪重試，直到時間不夠為止。額度用完、已退役的模型這次不再試
+  const skip = new Set();
+  for (let pass = 0; pass < BUSY_PASSES; pass += 1) {
+    if (pass > 0) {
+      const wait = BUSY_WAIT_MS * pass;
+      if (!chain.some((m) => !skip.has(m)) || deadline - Date.now() <= MIN_MODEL_ATTEMPT_MS + wait) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+    for (const model of chain) {
+      if (skip.has(model)) continue;
+      if (deadline - Date.now() <= MIN_MODEL_ATTEMPT_MS) break;
+      if (!tried.includes(model)) tried.push(model);
+      try {
+        return { ...(await callModel(model, { ...params, deadline })), model, ...(tried[0] !== model ? { fallbackFrom: tried[0] } : {}) };
+      } catch (err) {
+        lastError = err;
+        if (isLocationBlocked(err.message)) throw err;
+        if (isQuotaExhausted(err.message)) markExhausted(params.apiKey, model, err.message);
+        const worthRetrying =
+          isModelUnavailable(err.message) || isQuotaExhausted(err.message) || isTransient(err.message);
+        if (!worthRetrying) throw err;
+        if (isBusy(err.message)) continue;
+        // 逾時已經用掉很多時間，額度用完、退役的模型再試也沒用：不再整輪重試這個模型
+        skip.add(model);
+      }
     }
   }
   const err = lastError ?? new Error('已逾時，來不及送出請求');

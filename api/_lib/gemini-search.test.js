@@ -106,3 +106,30 @@ describe('額度用完時自動換模型', () => {
     expect(modelNote('原說明', { model: 'b', fallbackFrom: 'a' })).toBe('（a 額度用完或暫時無法使用，本次自動改用 b 查詢） 原說明');
   });
 });
+
+describe('模型暫時忙碌（503）', () => {
+  const busy = () => new Response(JSON.stringify({ error: { code: 503, status: 'UNAVAILABLE', message: 'This model is currently experiencing high demand.' } }), { status: 503 });
+  afterEach(() => resetModelMemory());
+
+  it('每個模型都忙碌時，等一下再整輪重試，之後成功', async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const fetch = vi.fn((url) => Promise.resolve(modelOf(url) === 'b' && ++n > 3 ? ok({ c: 3 }) : busy()));
+    vi.stubGlobal('fetch', fetch);
+    const p = searchJson({ apiKey: 'k', models: ['a', 'b'], systemInstruction: 's', prompt: 'p', search: false, perModelTimeoutMs: 22000 });
+    await vi.advanceTimersByTimeAsync(30000);
+    await expect(p).resolves.toMatchObject({ data: { c: 3 }, model: 'b', fallbackFrom: 'a' });
+  });
+
+  it('一直忙碌時在時限內放棄，說明是暫時忙碌、不是額度用完', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(busy())));
+    const p = searchJson({ apiKey: 'k', models: ['a', 'b'], systemInstruction: 's', prompt: 'p', search: false, perModelTimeoutMs: 22000, deadline: Date.now() + 30000 });
+    const caught = p.catch((e) => e);
+    await vi.advanceTimersByTimeAsync(60000);
+    const err = await caught;
+    expect(err).toBeInstanceOf(Error);
+    expect(describeError(err, 'server')).toMatch(/忙碌/);
+    expect(describeError(err, 'server')).not.toMatch(/額度已用完/);
+  });
+});
