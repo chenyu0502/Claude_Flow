@@ -42,6 +42,8 @@ export interface AnimateVoiceResult {
   clips?: VoiceClip[];
   model?: string;
   reason?: string;
+  /** 台灣腔配音（Azure）的今日用量；管理員不限時沒有 */
+  usage?: { used: number; limit: number };
 }
 
 export interface AnimateBridge {

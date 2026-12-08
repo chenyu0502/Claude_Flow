@@ -30,7 +30,9 @@ export function toVercelHandler(handler, { verify = verifyMember } = {}) {
       // 查詢字串與請求主體合併成單一輸入物件，handler 不需要區分兩者的來源。
       // Vercel 會依 Content-Type 自動解析 JSON 主體。
       const body = typeof req.body === 'object' && req.body !== null ? req.body : {};
-      const ctx = { uid: auth.uid, role: auth.role, geminiKey: readGeminiKey(req.headers) };
+      // token：使用者自己的登入憑證，給需要以本人身分讀寫 Firestore 的 handler（例如配音的每日用量）
+      const token = /^Bearer\s+(\S+)$/i.exec(req.headers?.authorization ?? '')?.[1] ?? null;
+      const ctx = { uid: auth.uid, role: auth.role, token, geminiKey: readGeminiKey(req.headers) };
       const result = await handler({ ...(req.query ?? {}), ...body }, process.env, ctx);
 
       if (result.noStore || result.status >= 400) {

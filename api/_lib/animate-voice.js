@@ -18,6 +18,8 @@
 import { fetchWithRetry } from './http.js';
 import { resolveKey } from './flights.js';
 import { isQuotaExhausted } from './gemini-search.js';
+import { VOICE_PRESETS, azureSpeakAll, describeAzureError, typeOf } from './azure-voice.js';
+import { addUsage, checkQuota } from './voice-quota.js';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 export const VOICE_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview'];
@@ -50,7 +52,8 @@ export function parseInput(input) {
   const lines = raw.map((l, i) => ({
     text: [...String(l?.text ?? '').trim()].slice(0, TEXT_MAX).join(''),
     speaker: String(l?.speaker ?? '').trim().slice(0, 12) || `角色${i + 1}`,
-    voice: VOICES[l?.voice] ? l.voice : 'boy',
+    // 配音類型（boy、girl…）或角色建立選的聲音（VOICE_PRESETS 的 id，Azure 用；Gemini 依它的類型挑聲音）
+    voice: VOICES[l?.voice] || VOICE_PRESETS[l?.voice] ? l.voice : 'boy',
   }));
   if (lines.some((l) => !l.text)) return { error: '台詞不能是空白' };
   const mood = MOOD_TEXT[input?.mood] ? input.mood : 'happy';
@@ -189,19 +192,39 @@ async function speakAll(model, lines, mood, apiKey, deadline, fetchImpl) {
 }
 
 /**
+ * 有設定 Azure 金鑰（AZURE_SPEECH_KEY、AZURE_SPEECH_REGION）時先用 Azure 的台灣腔，
+ * 一般使用者受每日字數上限（voice-quota.js）限制，管理員不限；Azure 失敗（例如本月免費額度用完）才改用 Gemini。
  * @param {object} input { lines: [{ text, speaker, voice }], mood }
  * @param {Record<string,string|undefined>} env
- * @param {{ geminiKey?: string|null }} ctx
+ * @param {{ uid?: string, role?: string, token?: string|null, geminiKey?: string|null }} ctx
  * @param {{ fetchImpl?: typeof fetchWithRetry }} [deps] 測試用
  */
 export async function animateVoiceHandler(input, env = {}, ctx = {}, deps = {}) {
-  const { fetchImpl = fetchWithRetry } = deps;
+  const { fetchImpl = fetchWithRetry, quotaFetch = fetch } = deps;
   const parsed = parseInput(input);
   if (parsed.error) return { status: 400, body: { error: parsed.error } };
+  let azureNote = null;
+  if (env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) {
+    const { lines } = parsed.value;
+    const chars = lines.reduce((n, l) => n + [...l.text].length, 0);
+    const q = await checkQuota({ uid: ctx.uid, role: ctx.role, token: ctx.token, env, chars, fetchImpl: quotaFetch });
+    if (!q.ok) return { status: 200, noStore: true, body: { available: false, reason: `${q.reason}，明天再試；預覽先用瀏覽器內建的語音。` } };
+    try {
+      const out = await azureSpeakAll(lines, { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION }, { fetchImpl, deadline: Date.now() + BUDGET_MS });
+      if (!q.unlimited) await addUsage({ uid: ctx.uid, token: ctx.token, env, chars, fetchImpl: quotaFetch });
+      const clips = out.map((c) => ({ sampleRate: c.sampleRate, pcm: trimSilence(c.pcm, c.sampleRate).toString('base64') }));
+      return { status: 200, noStore: true, body: { available: true, clips, model: 'Azure 台灣腔', ...(q.unlimited ? {} : { usage: { used: (q.used ?? 0) + chars, limit: q.limit } }) } };
+    } catch (err) {
+      console.warn(`[animate-voice] Azure 失敗：${String(err?.message).slice(0, 160)}`);
+      azureNote = describeAzureError(err);
+    }
+  }
   const key = resolveKey(env, ctx);
-  if (!key) return { status: 200, noStore: true, body: { available: false, reason: '網站尚未設定 Gemini 金鑰，請填入你自己的金鑰。' } };
+  if (!key) return { status: 200, noStore: true, body: { available: false, reason: azureNote ? `${azureNote}，預覽先用瀏覽器內建的語音。` : '網站尚未設定 Gemini 金鑰，請填入你自己的金鑰。' } };
 
-  const { lines, mood } = parsed.value;
+  // Gemini 只認得配音類型：角色選的 Azure 聲音換成它的類型
+  const lines = parsed.value.lines.map((l) => ({ ...l, voice: typeOf(l.voice) }));
+  const { mood } = parsed.value;
   const deadline = Date.now() + BUDGET_MS;
   const errors = [];
   for (const model of VOICE_MODELS) {
@@ -216,7 +239,8 @@ export async function animateVoiceHandler(input, env = {}, ctx = {}, deps = {}) 
   }
   // 說明以最有參考價值的原因為準：有切段問題就說切段（備援模型的額度錯誤會蓋掉真正的原因）
   const reason = errors.find((e) => /SPLIT/.test(e?.message)) ?? errors[0] ?? null;
-  return { status: 200, noStore: true, body: { available: false, reason: describeVoiceError(reason, key.source) } };
+  const why = describeVoiceError(reason, key.source);
+  return { status: 200, noStore: true, body: { available: false, reason: azureNote ? `${azureNote}；${why}` : why } };
 }
 
 export function describeVoiceError(err, keySource) {

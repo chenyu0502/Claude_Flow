@@ -58,8 +58,8 @@ describe('toVercelHandler 的登入驗證', () => {
     const handler = vi.fn(async () => ({ status: 200, body: {} }));
     const verify = vi.fn(async () => ({ ok: true, uid: 'bob', role: 'user' }));
     const key = 'AIzaSyA1234567890abcdefghij_-XYZ';
-    await toVercelHandler(handler, { verify })({ headers: { 'x-gemini-key': key }, body: {} }, mockRes());
-    expect(handler.mock.calls[0][2]).toEqual({ uid: 'bob', role: 'user', geminiKey: key });
+    await toVercelHandler(handler, { verify })({ headers: { 'x-gemini-key': key, authorization: 'Bearer tok123' }, body: {} }, mockRes());
+    expect(handler.mock.calls[0][2]).toEqual({ uid: 'bob', role: 'user', token: 'tok123', geminiKey: key });
   });
 
   it('沒帶 Gemini 金鑰時 geminiKey 為 null', async () => {

@@ -40,6 +40,7 @@
 ## 動畫製作的劇本生成
 
 - **`POST /api/animate/script`**（`api/_lib/animate.js`）：使用者用幾句話描述故事，後端請 Gemini 寫成動畫劇本 JSON（不開 Google 搜尋，`gemini-search.js` 的 `search: false`）。登入驗證、金鑰（`X-Gemini-Key` 優先，否則用網站的 `GEMINI_API_KEY`）與錯誤說明沿用旅遊規劃。模型順序與旅遊規劃不同：不上網時 `gemini-3.7-flash` 常常超過 120 秒不回應，所以依序試 `gemini-3-flash-preview` → `gemini-3.6-flash` → `gemini-3.7-flash`，每個最多等 22 秒，整個請求（含劇本不完整時的重試）共用 52 秒預算；可用 `ANIMATE_GEMINI_MODEL` 指定第一個模型（`GEMINI_MODEL` 只影響旅遊規劃）。
+- **`POST /api/animate/voice`**（`api/_lib/animate-voice.js`）：整部動畫的台詞配音，回傳每句 24kHz 16 位元 PCM。設定了 `AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION`（Azure 語音服務免費方案 F0，例如 `eastasia`）時先用 **Azure 台灣腔**（`api/_lib/azure-voice.js`：曉臻、曉雨、雲哲，小孩與長輩用音高、語速調出來，另有普通話腔的童聲；角色建立選的聲音固定使用，沒選的依配音類型分配、同一部片裡同類型的角色換不同聲音），失敗時才改用 Gemini。**每人每日上限**（`api/_lib/voice-quota.js`）：一般使用者每天（台灣時間）最多 `ANIMATE_VOICE_DAILY_CHARS` 字（預設 2000），管理員不限；用量以本人登入憑證記在 Firestore `animateVoiceUsage/{uid}_{日期}`，規則只允許本人建立、只能往上加、不能刪（`tests/rules/voiceUsage.rules.test.ts`）。規則沒發布時一般使用者無法用台灣腔配音。
 - **詞彙表有兩份**：提示詞裡的角色、動作、場景、道具清單（`api/_lib/animate.js` 的 `VOCAB`）要和 animation-studio 的 `js/engine/script.js` 一致；網頁端拿到劇本後會再檢查，不認得的換成最接近的並告訴使用者。
 - **介面**：`src/animate-gate.ts` 通過登入檢查後提供 `window.ClaudeFlowAnimate`（`src/animate-api.ts`：`uid`、`writeScript(prompt, { duration, geminiKey })`）。畫面、畫風、配樂與 MP4 匯出全部在 animation-studio，在使用者的瀏覽器裡進行。
 
