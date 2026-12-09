@@ -28,10 +28,20 @@ describe('聲音清單與分配', () => {
     expect(a['爺3'].shift).not.toBe(a['爺2'].shift);
   });
   it('SSML 跳脫特殊字元、帶聲音與音高', () => {
-    const s = buildSsml('<你好>&', 'tw-boy', 0);
+    const s = buildSsml('<你好>&', 'tw-man', 6);
     expect(s).toContain('zh-TW-YunJheNeural');
-    expect(s).toContain('pitch="+35%"');
+    expect(s).toContain('xml:lang="zh-TW"');
+    expect(s).toContain('pitch="+6%"');
     expect(s).toContain('&lt;你好&gt;&amp;');
+    expect(s).not.toContain('express-as');
+  });
+  it('小孩用童聲、長輩用老年角色扮演', () => {
+    expect(buildSsml('嗨', 'tw-boy')).toContain('zh-CN-YunxiaNeural');
+    const g = buildSsml('嗨', 'tw-grandma');
+    expect(g).toContain('zh-CN-XiaomoNeural');
+    expect(g).toContain('<mstts:express-as role="SeniorFemale">');
+    expect(g).toContain('xmlns:mstts="https://www.w3.org/2001/mstts"');
+    expect(buildSsml('嗨', 'tw-grandpa')).toContain('role="SeniorMale"');
   });
 });
 
