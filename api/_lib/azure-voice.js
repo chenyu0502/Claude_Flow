@@ -16,18 +16,18 @@ const PER_CALL_MS = 20000;
 const CONCURRENCY = 3;
 
 /**
- * 可以選的聲音。tw- 是台灣腔（曉臻、曉雨、雲哲），小孩、長輩用音高、語速調出來；cn- 是普通話腔（雲夏、曉雙是童聲）。
+ * 可以選的聲音。tw- 是台灣腔（曉臻、曉雨、雲哲），小孩、長輩用音高、語速調出來（調幅刻意放小：音高調太多會怪，長輩主要靠放慢）；cn- 是普通話腔（雲夏、曉雙是童聲）。
  * type：對應的配音類型，Azure 失敗改用 Gemini 時依此挑 Gemini 的聲音。
  */
 export const VOICE_PRESETS = {
-  'tw-girl': { label: '小女孩（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 18, rate: 5, type: 'girl' },
-  'tw-boy': { label: '小男孩（雲哲・調高）', voice: 'zh-TW-YunJheNeural', pitch: 35, rate: 5, type: 'boy' },
+  'tw-girl': { label: '小女孩（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 10, rate: 6, type: 'girl' },
+  'tw-boy': { label: '小男孩（雲哲・調高）', voice: 'zh-TW-YunJheNeural', pitch: 18, rate: 5, type: 'boy' },
   'tw-teen-girl': { label: '少女（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 0, rate: 0, type: 'girl' },
-  'tw-teen-boy': { label: '少年（雲哲・微調高）', voice: 'zh-TW-YunJheNeural', pitch: 15, rate: 3, type: 'boy' },
+  'tw-teen-boy': { label: '少年（雲哲・微調高）', voice: 'zh-TW-YunJheNeural', pitch: 8, rate: 3, type: 'boy' },
   'tw-woman': { label: '女性（曉臻）', voice: 'zh-TW-HsiaoChenNeural', pitch: 0, rate: 0, type: 'woman' },
   'tw-man': { label: '男性（雲哲）', voice: 'zh-TW-YunJheNeural', pitch: 0, rate: 0, type: 'man' },
-  'tw-grandma': { label: '奶奶（曉臻・低沉放慢）', voice: 'zh-TW-HsiaoChenNeural', pitch: -12, rate: -12, type: 'old-woman' },
-  'tw-grandpa': { label: '爺爺（雲哲・低沉放慢）', voice: 'zh-TW-YunJheNeural', pitch: -15, rate: -15, type: 'old-man' },
+  'tw-grandma': { label: '奶奶（曉臻・低沉放慢）', voice: 'zh-TW-HsiaoChenNeural', pitch: -6, rate: -18, type: 'old-woman' },
+  'tw-grandpa': { label: '爺爺（雲哲・低沉放慢）', voice: 'zh-TW-YunJheNeural', pitch: -8, rate: -18, type: 'old-man' },
   'cn-girl': { label: '小女孩（曉雙，普通話）', voice: 'zh-CN-XiaoshuangNeural', pitch: 0, rate: 0, type: 'girl' },
   'cn-boy': { label: '小男孩（雲夏，普通話）', voice: 'zh-CN-YunxiaNeural', pitch: 0, rate: 0, type: 'boy' },
   'cn-woman': { label: '女性（曉曉，普通話）', voice: 'zh-CN-XiaoxiaoNeural', pitch: 0, rate: 0, type: 'woman' },

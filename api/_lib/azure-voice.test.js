@@ -30,7 +30,7 @@ describe('聲音清單與分配', () => {
   it('SSML 跳脫特殊字元、帶聲音與音高', () => {
     const s = buildSsml('<你好>&', 'tw-boy', 0);
     expect(s).toContain('zh-TW-YunJheNeural');
-    expect(s).toContain('pitch="+35%"');
+    expect(s).toContain('pitch="+18%"');
     expect(s).toContain('&lt;你好&gt;&amp;');
   });
 });
