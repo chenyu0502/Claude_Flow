@@ -10,6 +10,7 @@
  */
 
 import { fetchWithRetry } from './http.js';
+import { ageVoice } from './voice-fx.js';
 
 export const AZURE_RATE = 24000;
 const PER_CALL_MS = 20000;
@@ -17,6 +18,7 @@ const CONCURRENCY = 3;
 
 /**
  * 可以選的聲音。tw- 是台灣腔（曉臻、曉雨、雲哲），小孩、長輩用音高、語速調出來（調幅刻意放小：音高調太多會怪，長輩主要靠放慢）；cn- 是普通話腔（雲夏、曉雙是童聲）。
+ * rough：沙啞程度（0～1），合成後用 voice-fx.js 的 ageVoice 讓聲帶振動不規則，爺爺奶奶用。
  * type：對應的配音類型，Azure 失敗改用 Gemini 時依此挑 Gemini 的聲音。
  */
 export const VOICE_PRESETS = {
@@ -26,8 +28,8 @@ export const VOICE_PRESETS = {
   'tw-teen-boy': { label: '少年（雲哲・微調高）', voice: 'zh-TW-YunJheNeural', pitch: 6, rate: 3, type: 'boy' },
   'tw-woman': { label: '女性（曉臻）', voice: 'zh-TW-HsiaoChenNeural', pitch: 0, rate: 0, type: 'woman' },
   'tw-man': { label: '男性（雲哲）', voice: 'zh-TW-YunJheNeural', pitch: 0, rate: 0, type: 'man' },
-  'tw-grandma': { label: '奶奶（曉臻・低沉放慢）', voice: 'zh-TW-HsiaoChenNeural', pitch: -16, rate: -40, type: 'old-woman' },
-  'tw-grandpa': { label: '爺爺（雲哲・低沉放慢）', voice: 'zh-TW-YunJheNeural', pitch: -18, rate: -40, type: 'old-man' },
+  'tw-grandma': { label: '奶奶（曉臻・低沉沙啞）', voice: 'zh-TW-HsiaoChenNeural', pitch: -16, rate: -40, rough: 0.8, type: 'old-woman' },
+  'tw-grandpa': { label: '爺爺（雲哲・低沉沙啞）', voice: 'zh-TW-YunJheNeural', pitch: -18, rate: -40, rough: 0.8, type: 'old-man' },
   'cn-girl': { label: '小女孩（曉雙，普通話）', voice: 'zh-CN-XiaoshuangNeural', pitch: 0, rate: 0, type: 'girl' },
   'cn-boy': { label: '小男孩（雲夏，普通話）', voice: 'zh-CN-YunxiaNeural', pitch: 0, rate: 0, type: 'boy' },
   'cn-woman': { label: '女性（曉曉，普通話）', voice: 'zh-CN-XiaoxiaoNeural', pitch: 0, rate: 0, type: 'woman' },
@@ -114,7 +116,9 @@ export async function azureSpeakAll(lines, { key, region }, { fetchImpl = fetchW
       if (!res.ok) throw new Error(`Azure 回應 ${res.status}：${(await res.text()).slice(0, 160)}`);
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.length < AZURE_RATE * 2 * 0.2) throw new Error(`Azure 第 ${i + 1} 句的語音太短`);
-      out[i] = { sampleRate: AZURE_RATE, pcm: buf.subarray(0, buf.length - (buf.length % 2)) };
+      const pcm = buf.subarray(0, buf.length - (buf.length % 2));
+      const rough = VOICE_PRESETS[preset].rough;
+      out[i] = { sampleRate: AZURE_RATE, pcm: rough ? ageVoice(pcm, AZURE_RATE, { rough, breath: 0 }) : pcm };
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, lines.length) }, worker));
