@@ -16,23 +16,20 @@ const PER_CALL_MS = 20000;
 const CONCURRENCY = 3;
 
 /**
- * 可以選的聲音。台灣腔（zh-TW）只有曉臻、曉雨、雲哲三個成人聲音，調音高裝小孩、長輩聽起來不像，
- * 所以小孩與長輩改用普通話（zh-CN）的童聲（曉雙、雲夏）與角色扮演（role：Girl、Boy、SeniorFemale、SeniorMale）；
- * 成人仍是台灣腔。id 保留舊名，已存的角色不用重選。
- * role：Azure 的角色扮演（mstts:express-as），只有曉墨、雲希、雲野等少數聲音支援。
+ * 可以選的聲音。tw- 是台灣腔（曉臻、曉雨、雲哲），小孩、長輩用音高、語速調出來；cn- 是普通話腔（雲夏、曉雙是童聲）。
  * type：對應的配音類型，Azure 失敗改用 Gemini 時依此挑 Gemini 的聲音。
  */
 export const VOICE_PRESETS = {
-  'tw-girl': { label: '小女孩（曉雙，普通話童聲）', voice: 'zh-CN-XiaoshuangNeural', pitch: 0, rate: 0, type: 'girl' },
-  'tw-boy': { label: '小男孩（雲夏，普通話童聲）', voice: 'zh-CN-YunxiaNeural', pitch: 0, rate: 0, type: 'boy' },
+  'tw-girl': { label: '小女孩（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 18, rate: 5, type: 'girl' },
+  'tw-boy': { label: '小男孩（雲哲・調高）', voice: 'zh-TW-YunJheNeural', pitch: 35, rate: 5, type: 'boy' },
   'tw-teen-girl': { label: '少女（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 0, rate: 0, type: 'girl' },
   'tw-teen-boy': { label: '少年（雲哲・微調高）', voice: 'zh-TW-YunJheNeural', pitch: 15, rate: 3, type: 'boy' },
   'tw-woman': { label: '女性（曉臻）', voice: 'zh-TW-HsiaoChenNeural', pitch: 0, rate: 0, type: 'woman' },
   'tw-man': { label: '男性（雲哲）', voice: 'zh-TW-YunJheNeural', pitch: 0, rate: 0, type: 'man' },
-  'tw-grandma': { label: '奶奶（曉墨・老奶奶，普通話）', voice: 'zh-CN-XiaomoNeural', role: 'SeniorFemale', pitch: 0, rate: -5, type: 'old-woman' },
-  'tw-grandpa': { label: '爺爺（雲野・老爺爺，普通話）', voice: 'zh-CN-YunyeNeural', role: 'SeniorMale', pitch: 0, rate: -5, type: 'old-man' },
-  'cn-girl': { label: '小女孩二（曉墨・女孩，普通話）', voice: 'zh-CN-XiaomoNeural', role: 'Girl', pitch: 0, rate: 0, type: 'girl' },
-  'cn-boy': { label: '小男孩二（雲希・男孩，普通話）', voice: 'zh-CN-YunxiNeural', role: 'Boy', pitch: 0, rate: 0, type: 'boy' },
+  'tw-grandma': { label: '奶奶（曉臻・低沉放慢）', voice: 'zh-TW-HsiaoChenNeural', pitch: -12, rate: -12, type: 'old-woman' },
+  'tw-grandpa': { label: '爺爺（雲哲・低沉放慢）', voice: 'zh-TW-YunJheNeural', pitch: -15, rate: -15, type: 'old-man' },
+  'cn-girl': { label: '小女孩（曉雙，普通話）', voice: 'zh-CN-XiaoshuangNeural', pitch: 0, rate: 0, type: 'girl' },
+  'cn-boy': { label: '小男孩（雲夏，普通話）', voice: 'zh-CN-YunxiaNeural', pitch: 0, rate: 0, type: 'boy' },
   'cn-woman': { label: '女性（曉曉，普通話）', voice: 'zh-CN-XiaoxiaoNeural', pitch: 0, rate: 0, type: 'woman' },
   'cn-man': { label: '男性（雲希，普通話）', voice: 'zh-CN-YunxiNeural', pitch: 0, rate: 0, type: 'man' },
   // 動物說話（貓狗）：不開放在角色建立選
@@ -84,9 +81,8 @@ const pct = (n) => `${n >= 0 ? '+' : ''}${n}%`;
 export function buildSsml(text, preset, shift = 0) {
   const p = VOICE_PRESETS[preset];
   const lang = p.voice.slice(0, 5);
-  const body = `<prosody pitch="${pct(p.pitch + shift)}" rate="${pct(p.rate)}">${xml(text)}</prosody>`;
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}"><voice name="${p.voice}">`
-    + (p.role ? `<mstts:express-as role="${p.role}">${body}</mstts:express-as>` : body) + '</voice></speak>';
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang}"><voice name="${p.voice}">`
+    + `<prosody pitch="${pct(p.pitch + shift)}" rate="${pct(p.rate)}">${xml(text)}</prosody></voice></speak>`;
 }
 
 /**
