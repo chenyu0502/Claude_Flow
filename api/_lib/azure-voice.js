@@ -20,14 +20,14 @@ const CONCURRENCY = 3;
  * type：對應的配音類型，Azure 失敗改用 Gemini 時依此挑 Gemini 的聲音。
  */
 export const VOICE_PRESETS = {
-  'tw-girl': { label: '小女孩（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 10, rate: 6, type: 'girl' },
-  'tw-boy': { label: '小男孩（雲哲・調高）', voice: 'zh-TW-YunJheNeural', pitch: 18, rate: 5, type: 'boy' },
+  'tw-girl': { label: '小女孩（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 14, rate: 8, type: 'girl' },
+  'tw-boy': { label: '小男孩（雲哲・調高）', voice: 'zh-TW-YunJheNeural', pitch: 25, rate: 6, type: 'boy' },
   'tw-teen-girl': { label: '少女（曉雨）', voice: 'zh-TW-HsiaoYuNeural', pitch: 0, rate: 0, type: 'girl' },
-  'tw-teen-boy': { label: '少年（雲哲・微調高）', voice: 'zh-TW-YunJheNeural', pitch: 8, rate: 3, type: 'boy' },
+  'tw-teen-boy': { label: '少年（雲哲・微調高）', voice: 'zh-TW-YunJheNeural', pitch: 12, rate: 3, type: 'boy' },
   'tw-woman': { label: '女性（曉臻）', voice: 'zh-TW-HsiaoChenNeural', pitch: 0, rate: 0, type: 'woman' },
   'tw-man': { label: '男性（雲哲）', voice: 'zh-TW-YunJheNeural', pitch: 0, rate: 0, type: 'man' },
-  'tw-grandma': { label: '奶奶（曉臻・低沉放慢）', voice: 'zh-TW-HsiaoChenNeural', pitch: -6, rate: -18, type: 'old-woman' },
-  'tw-grandpa': { label: '爺爺（雲哲・低沉放慢）', voice: 'zh-TW-YunJheNeural', pitch: -8, rate: -18, type: 'old-man' },
+  'tw-grandma': { label: '奶奶（曉臻・低沉放慢）', voice: 'zh-TW-HsiaoChenNeural', pitch: -10, rate: -24, type: 'old-woman' },
+  'tw-grandpa': { label: '爺爺（雲哲・低沉放慢）', voice: 'zh-TW-YunJheNeural', pitch: -12, rate: -24, type: 'old-man' },
   'cn-girl': { label: '小女孩（曉雙，普通話）', voice: 'zh-CN-XiaoshuangNeural', pitch: 0, rate: 0, type: 'girl' },
   'cn-boy': { label: '小男孩（雲夏，普通話）', voice: 'zh-CN-YunxiaNeural', pitch: 0, rate: 0, type: 'boy' },
   'cn-woman': { label: '女性（曉曉，普通話）', voice: 'zh-CN-XiaoxiaoNeural', pitch: 0, rate: 0, type: 'woman' },
