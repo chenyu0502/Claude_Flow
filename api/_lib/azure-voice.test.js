@@ -96,3 +96,38 @@ describe('配音 handler 走 Azure', () => {
     expect(r.body.reason).toMatch(/免費額度/);
   });
 });
+
+describe('爺爺奶奶改用 Gemini', () => {
+  const GL = [{ text: '乖孫回來啦', speaker: '爺爺', voice: 'tw-grandpa' }, { text: '爺爺好！', speaker: '小明', voice: 'tw-boy' }];
+  const gemOk = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: pcm(1.5).toString('base64') } }] } }] }), { status: 200 });
+  it('爺爺走 Gemini（提示詞要粗糙沙啞），小明走 Azure', async () => {
+    const f = vi.fn(async (url) => (String(url).includes('generativelanguage') ? gemOk() : new Response(pcm(1.2), { status: 200 })));
+    const r = await animateVoiceHandler({ lines: GL }, { ...ENV, GEMINI_API_KEY: 'g' }, { uid: 'me', role: 'admin', token: 't' }, { fetchImpl: f, quotaFetch: vi.fn() });
+    expect(r.body.available).toBe(true);
+    expect(r.body.clips).toHaveLength(2);
+    expect(r.body.model).toMatch(/Gemini（爺爺奶奶）/);
+    const gem = f.mock.calls.filter(([u]) => String(u).includes('generativelanguage'));
+    expect(gem).toHaveLength(1);
+    const prompt = JSON.parse(gem[0][1].body).contents[0].parts[0].text;
+    expect(prompt).toContain('粗糙沙啞');
+    expect(prompt).toContain('乖孫回來啦');
+    expect(prompt).not.toContain('爺爺好');
+    const az = f.mock.calls.filter(([u]) => String(u).includes('microsoft'));
+    expect(az).toHaveLength(1);
+    expect(az[0][1].body).toContain('YunJhe');
+  });
+  it('Gemini 失敗時爺爺改用 Azure', async () => {
+    const f = vi.fn(async (url) => (String(url).includes('generativelanguage') ? new Response('{}', { status: 429 }) : new Response(pcm(1.2), { status: 200 })));
+    const r = await animateVoiceHandler({ lines: GL }, { ...ENV, GEMINI_API_KEY: 'g' }, { uid: 'me', role: 'admin', token: 't' }, { fetchImpl: f, quotaFetch: vi.fn() });
+    expect(r.body.available).toBe(true);
+    expect(r.body.model).toBe('Azure 台灣腔');
+    expect(r.body.clips.every(Boolean)).toBe(true);
+    expect(f.mock.calls.filter(([u]) => String(u).includes('microsoft'))).toHaveLength(2);
+  });
+  it('沒有 Gemini 金鑰時全部用 Azure', async () => {
+    const f = vi.fn(async () => new Response(pcm(1.2), { status: 200 }));
+    const r = await animateVoiceHandler({ lines: GL }, ENV, { uid: 'me', role: 'admin', token: 't' }, { fetchImpl: f, quotaFetch: vi.fn() });
+    expect(r.body.model).toBe('Azure 台灣腔');
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+});

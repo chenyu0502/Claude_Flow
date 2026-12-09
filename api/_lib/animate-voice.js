@@ -18,7 +18,7 @@
 import { fetchWithRetry } from './http.js';
 import { resolveKey } from './flights.js';
 import { isQuotaExhausted } from './gemini-search.js';
-import { VOICE_PRESETS, azureSpeakAll, describeAzureError, typeOf } from './azure-voice.js';
+import { VOICE_PRESETS, assignPresets, azureSpeakAll, describeAzureError, typeOf } from './azure-voice.js';
 import { addUsage, checkQuota } from './voice-quota.js';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
@@ -36,8 +36,8 @@ export const VOICES = {
   girl: { name: 'Leda', desc: '可愛的小女孩', group: 'kid' },
   man: { name: 'Charon', desc: '溫和的成年男性', group: 'male' },
   woman: { name: 'Kore', desc: '親切的成年女性', group: 'female' },
-  'old-man': { name: 'Orus', desc: '慈祥的老爺爺', group: 'male' },
-  'old-woman': { name: 'Aoede', desc: '慈祥的老奶奶', group: 'female' },
+  'old-man': { name: 'Orus', desc: '聲音粗糙沙啞、蒼老緩慢的老爺爺', group: 'male' },
+  'old-woman': { name: 'Aoede', desc: '聲音粗糙沙啞、蒼老緩慢的老奶奶', group: 'female' },
   cat: { name: 'Leda', desc: '像小貓一樣嬌嗲可愛', group: 'kid' },
   dog: { name: 'Puck', desc: '像小狗一樣憨厚熱情', group: 'kid' },
 };
@@ -191,9 +191,24 @@ async function speakAll(model, lines, mood, apiKey, deadline, fetchImpl) {
   return parts.map((p) => ({ sampleRate: rate, pcm: p.toString('base64') }));
 }
 
+/** 只念爺爺奶奶的台詞（Gemini），依序試各模型；都失敗回 null，讓呼叫端改用 Azure */
+async function speakGeminiSubset(lines, mood, apiKey, deadline, fetchImpl) {
+  const gl = lines.map((l) => ({ ...l, voice: typeOf(l.voice) }));
+  for (const model of VOICE_MODELS) {
+    if (deadline - Date.now() < 8000) break;
+    try {
+      return { model, clips: await speakAll(model, gl, mood, apiKey, deadline, fetchImpl) };
+    } catch (err) {
+      console.warn(`[animate-voice] 爺爺奶奶 ${model} 失敗：${String(err?.message).slice(0, 160)}`);
+    }
+  }
+  return null;
+}
+
 /**
  * 有設定 Azure 金鑰（AZURE_SPEECH_KEY、AZURE_SPEECH_REGION）時先用 Azure 的台灣腔，
  * 一般使用者受每日字數上限（voice-quota.js）限制，管理員不限；Azure 失敗（例如本月免費額度用完）才改用 Gemini。
+ * 爺爺奶奶例外：有 Gemini 金鑰時改用 Gemini 念粗糙沙啞的聲音（和其他人的 Azure 同時進行），Gemini 失敗才用 Azure 加沙啞效果。
  * @param {object} input { lines: [{ text, speaker, voice }], mood }
  * @param {Record<string,string|undefined>} env
  * @param {{ uid?: string, role?: string, token?: string|null, geminiKey?: string|null }} ctx
@@ -210,10 +225,29 @@ export async function animateVoiceHandler(input, env = {}, ctx = {}, deps = {}) 
     const q = await checkQuota({ uid: ctx.uid, role: ctx.role, token: ctx.token, env, chars, fetchImpl: quotaFetch });
     if (!q.ok) return { status: 200, noStore: true, body: { available: false, reason: `${q.reason}，明天再試；預覽先用瀏覽器內建的語音。` } };
     try {
-      const out = await azureSpeakAll(lines, { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION }, { fetchImpl, deadline: Date.now() + BUDGET_MS });
+      const deadline = Date.now() + BUDGET_MS;
+      const assign = assignPresets(lines);
+      // 爺爺奶奶（engine: 'gemini'）用 Gemini 念粗糙沙啞的聲音，其他人用 Azure；兩邊同時進行
+      const gi = lines.map((l, i) => i).filter((i) => VOICE_PRESETS[assign[lines[i].speaker].preset].engine === 'gemini');
+      const key = gi.length ? resolveKey(env, ctx) : null;
+      let gem = null;
+      const ai = key ? lines.map((l, i) => i).filter((i) => !gi.includes(i)) : lines.map((l, i) => i);
+      const [aOut, gOut] = await Promise.all([
+        ai.length ? azureSpeakAll(ai.map((i) => lines[i]), { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION }, { fetchImpl, deadline, assign }) : [],
+        key ? speakGeminiSubset(gi.map((i) => lines[i]), parsed.value.mood, key.apiKey, deadline, fetchImpl) : null,
+      ]);
+      const out = new Array(lines.length);
+      ai.forEach((i, k) => { out[i] = { sampleRate: aOut[k].sampleRate, pcm: trimSilence(aOut[k].pcm, aOut[k].sampleRate).toString('base64') }; });
+      if (key) {
+        if (gOut) { gem = gOut.model; gi.forEach((i, k) => { out[i] = gOut.clips[k]; }); } else {
+          // Gemini 失敗（例如今天的額度用完）：爺爺奶奶改用 Azure 加沙啞效果
+          const back = await azureSpeakAll(gi.map((i) => lines[i]), { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION }, { fetchImpl, deadline, assign });
+          gi.forEach((i, k) => { out[i] = { sampleRate: back[k].sampleRate, pcm: trimSilence(back[k].pcm, back[k].sampleRate).toString('base64') }; });
+        }
+      }
       if (!q.unlimited) await addUsage({ uid: ctx.uid, token: ctx.token, env, chars, fetchImpl: quotaFetch });
-      const clips = out.map((c) => ({ sampleRate: c.sampleRate, pcm: trimSilence(c.pcm, c.sampleRate).toString('base64') }));
-      return { status: 200, noStore: true, body: { available: true, clips, model: 'Azure 台灣腔', ...(q.unlimited ? {} : { usage: { used: (q.used ?? 0) + chars, limit: q.limit } }) } };
+      const model = gem ? (ai.length ? 'Azure 台灣腔＋Gemini（爺爺奶奶）' : `Gemini（${gem}）`) : 'Azure 台灣腔';
+      return { status: 200, noStore: true, body: { available: true, clips: out, model, ...(q.unlimited ? {} : { usage: { used: (q.used ?? 0) + chars, limit: q.limit } }) } };
     } catch (err) {
       console.warn(`[animate-voice] Azure 失敗：${String(err?.message).slice(0, 160)}`);
       azureNote = describeAzureError(err);
