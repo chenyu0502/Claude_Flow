@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGeminiKey, searchFlights, searchHotels, searchRestaurants, searchTickets, searchTransport, serializeTrip, tripTitle, TRIP_JSON_MAX, TRIP_TITLE_MAX } from './travel-store';
+import { checkGeminiKey, isPublicTripView, searchFlights, searchHotels, searchRestaurants, searchTickets, searchTransport, serializeTrip, tripTitle, TRIP_JSON_MAX, TRIP_TITLE_MAX } from './travel-store';
 
 describe('tripTitle', () => {
   it('取行程的標題並去除前後空白', () => {
@@ -117,5 +117,15 @@ describe('使用者自己的 Gemini 金鑰', () => {
   it('checkGeminiKey 回報有效或無效的原因', async () => {
     expect(await checkGeminiKey(async () => 'tok', 'k', ok({ ok: true, models: 5, hasDefault: true }))).toEqual({ ok: true, models: 5, hasDefault: true });
     expect(await checkGeminiKey(async () => 'tok', 'k', ok({ ok: false, reason: '金鑰無效' }))).toEqual({ ok: false, reason: '金鑰無效' });
+  });
+});
+
+describe('isPublicTripView', () => {
+  it('只有 #view=<隨機 ID> 不需登入，一般的 #trip= 連結仍要登入', () => {
+    expect(isPublicTripView({ hash: '#view=AbCdEf0123456789xyZ1' })).toBe(true);
+    expect(isPublicTripView({ hash: '#trip=AbCdEf0123456789xyZ1' })).toBe(false);
+    expect(isPublicTripView({ hash: '#view=short' })).toBe(false);
+    expect(isPublicTripView({ hash: '#view=../../users/x' })).toBe(false);
+    expect(isPublicTripView({ hash: '' })).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Firestore Security Rules（規格見 CONTRACTS.md「Security Rules 規格」）
-// 只開放 users/{uid}、portfolios/{uid}、auditLogs/{logId}、trips/{tripId}、animate/{uid}/data/{kind}、animateVoiceUsage/{uid}_{day} 與 handan/{docId}，其他集合一律拒絕。
+// 只開放 users/{uid}、portfolios/{uid}、auditLogs/{logId}、trips/{tripId}、publicTrips/{shareId}、animate/{uid}/data/{kind}、animateVoiceUsage/{uid}_{day} 與 handan/{docId}，其他集合一律拒絕。
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -217,6 +217,51 @@ service cloud.firestore {
       allow update: if activeUser()
         && resource.data.ownerUid == request.auth.uid
         && validTrip(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---- 旅遊規劃的免登入連結 publicTrips/{shareId} ----
+    // 建立者自己決定某份行程要不要開「免登入連結」：開啟時另存一份副本到這裡，
+    // 副本 ID 是另外隨機產生的，與 trips 的 ID 無關；停止公開就刪掉副本，舊連結立刻失效。
+    // 任何人（不必登入）都能以 ID 讀單一份副本，但不能列出；建立者被停用時連結一併失效。
+    // 只有行程的建立者可以建立、更新與刪除副本。
+
+    function publicTripKeys() {
+      return ['ownerUid', 'ownerName', 'tripId', 'title', 'json', 'createdAt', 'updatedAt'];
+    }
+
+    function ownsTrip(tripId) {
+      return tripId is string && tripId.size() > 0 && tripId.size() <= 40
+        && exists(/databases/$(database)/documents/trips/$(tripId))
+        && get(/databases/$(database)/documents/trips/$(tripId)).data.ownerUid == request.auth.uid;
+    }
+
+    function validPublicTrip(d) {
+      return d.keys().hasOnly(publicTripKeys())
+        && d.keys().hasAll(publicTripKeys())
+        && d.ownerUid == request.auth.uid
+        && ownsTrip(d.tripId)
+        && (d.ownerName == null || (d.ownerName is string && d.ownerName.size() <= 50))
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+        && d.json is string && d.json.size() > 0 && d.json.size() <= 300000
+        && d.updatedAt == request.time;
+    }
+
+    function ownerStillActive(uid) {
+      return exists(userPath(uid)) && get(userPath(uid)).data.get('disabled', true) == false;
+    }
+
+    match /publicTrips/{shareId} {
+      allow get: if ownerStillActive(resource.data.ownerUid);
+      allow list: if activeUser() && resource.data.ownerUid == request.auth.uid;
+      allow create: if activeUser()
+        && validPublicTrip(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if activeUser()
+        && resource.data.ownerUid == request.auth.uid
+        && validPublicTrip(request.resource.data)
+        && request.resource.data.tripId == resource.data.tripId
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
     }
