@@ -42,7 +42,7 @@ Firebase 預設「一個 email 一個帳號」。用 GitHub 登入但該 email �
 
 ## Security Rules 規格（Agent B）
 
-- 未登入：全部拒絕。
+- 未登入：全部拒絕（例外：旅遊規劃的免登入連結 `publicTrips/{shareId}` 可用 ID 讀單一份，見 firestore.rules）。
 - `isAdmin()` = `get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'` 且該文件 `disabled == false`。
 - 讀：本人可讀自己的文件（即使 disabled，前端才能顯示停用提示）；admin 可讀全部（含 list）。
 - 建立：只能建立自己的 `users/{request.auth.uid}`；`role == 'user'`、`disabled == false`；`uid` 欄位等於文件 ID；只允許 UserProfile 中的欄位鍵。

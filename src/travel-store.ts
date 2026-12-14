@@ -4,6 +4,9 @@
  * 旅遊規劃本身是另一個 repo 的純靜態網頁，不載入 Firebase。登入檢查（travel-gate.ts）通過後，
  * 把這裡的函式以 window.ClaudeFlowTravel 提供給它使用（規格見 TravelBridge）。
  * 權限由 firestore.rules 的 trips 規則把關：知道 ID 的登入使用者可讀，只有建立者可改、可刪。
+ *
+ * 免登入連結：建立者可替某份行程開「免登入連結」，另存一份副本到 publicTrips/{shareId}，
+ * 任何人知道連結就能看（不需登入）；行程儲存時副本一併更新，停止公開或刪除行程時副本刪除。
  */
 import {
   collection,
@@ -16,6 +19,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
@@ -167,6 +171,48 @@ export interface RestaurantSearchResult {
   fetchedAt?: string;
 }
 
+/** 免登入連結看到的行程（不含建立者 uid） */
+export interface PublicTripRecord {
+  title: string;
+  ownerName: string | null;
+  updatedAt: string | null;
+  data: unknown;
+}
+
+/** 免登入連結的 ID 格式（Firestore 自動 ID 是 20 個英數字） */
+export const SHARE_ID_RE = /^[A-Za-z0-9]{16,40}$/;
+
+/** 網址是免登入連結（#view=ID）時不要求登入 */
+export function isPublicTripView(loc: { hash: string }): boolean {
+  const m = /^#view=([^&]+)$/.exec(loc.hash);
+  return !!m && SHARE_ID_RE.test(m[1]);
+}
+
+/** 讀取免登入連結的行程；不存在、已停止公開或建立者被停用時回 null。 */
+export async function getPublicTrip(db: Firestore, shareId: string): Promise<PublicTripRecord | null> {
+  if (!SHARE_ID_RE.test(shareId)) return null;
+  let snap;
+  try {
+    snap = await getDoc(doc(db, 'publicTrips', shareId));
+  } catch {
+    return null; // 建立者被停用時規則拒絕讀取，與不存在同樣處理
+  }
+  if (!snap.exists()) return null;
+  const d = snap.data();
+  let data: unknown;
+  try {
+    data = JSON.parse(String(d.json));
+  } catch {
+    throw new Error('這份行程的內容已損壞，無法開啟');
+  }
+  return { title: String(d.title ?? ''), ownerName: (d.ownerName as string | null) ?? null, updatedAt: iso(d.updatedAt), data };
+}
+
+/** 免登入檢視時提供給旅遊規劃頁面的介面（window.ClaudeFlowTravelPublic） */
+export interface TravelPublicBridge {
+  getTrip(shareId: string): Promise<PublicTripRecord | null>;
+}
+
 /** 每次查詢的選項：使用者自己的 Gemini 金鑰（只放在請求標頭 X-Gemini-Key，後端優先使用） */
 export interface CallOptions {
   geminiKey?: string;
@@ -183,6 +229,12 @@ export interface KeyCheckResult {
 /** 提供給旅遊規劃頁面的介面（window.ClaudeFlowTravel） */
 export interface TravelBridge {
   user: { uid: string; name: string | null };
+  /** 這份行程目前的免登入連結 ID；沒有開啟時回 null */
+  getPublicLink(tripId: string): Promise<string | null>;
+  /** 開啟免登入連結（已開啟就沿用原本的 ID 並更新內容），回傳連結 ID */
+  createPublicLink(tripId: string, data: unknown): Promise<string>;
+  /** 停止公開：刪除副本，舊連結立刻失效 */
+  deletePublicLink(tripId: string): Promise<void>;
   /** 測試使用者自己的 Gemini 金鑰 */
   checkGeminiKey(geminiKey: string): Promise<KeyCheckResult>;
   /** 由後端（Gemini＋Google 搜尋）查詢某家航空在出發日、回程日的直飛航班 */
@@ -330,6 +382,10 @@ export function createTravelBridge(
 ): TravelBridge {
   const trips = collection(db, 'trips');
   const ownerName = user.name ? user.name.slice(0, OWNER_NAME_MAX) : null;
+  const publics = collection(db, 'publicTrips');
+  /** 這份行程的免登入副本（規則只允許列出自己的，所以一定要帶 ownerUid 條件） */
+  const publicCopies = async (tripId: string) =>
+    (await getDocs(query(publics, where('ownerUid', '==', user.uid), where('tripId', '==', tripId)))).docs;
 
   return {
     user,
@@ -370,11 +426,37 @@ export function createTravelBridge(
       };
     },
 
+    getPublicLink: async (tripId) => (await publicCopies(tripId))[0]?.id ?? null,
+
+    async createPublicLink(tripId, data) {
+      const json = serializeTrip(data);
+      const title = tripTitle(data);
+      const existing = await publicCopies(tripId);
+      if (existing.length) {
+        await updateDoc(existing[0].ref, { title, json, ownerName, updatedAt: serverTimestamp() });
+        return existing[0].id;
+      }
+      const ref = doc(publics);
+      await setDoc(ref, { ownerUid: user.uid, ownerName, tripId, title, json, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      return ref.id;
+    },
+
+    async deletePublicLink(tripId) {
+      const copies = await publicCopies(tripId);
+      if (!copies.length) return;
+      const batch = writeBatch(db);
+      copies.forEach((c) => batch.delete(c.ref));
+      await batch.commit();
+    },
+
     async saveTrip(id, data) {
       const json = serializeTrip(data);
       const title = tripTitle(data);
       if (id) {
         await updateDoc(doc(trips, id), { title, json, ownerName, updatedAt: serverTimestamp() });
+        // 有開免登入連結時，副本一併更新，親友看到的永遠是最新版
+        const copies = await publicCopies(id).catch(() => []);
+        await Promise.all(copies.map((c) => updateDoc(c.ref, { title, json, ownerName, updatedAt: serverTimestamp() })));
         return id;
       }
       const ref = doc(trips);
@@ -390,6 +472,9 @@ export function createTravelBridge(
     },
 
     async deleteTrip(id) {
+      // 先刪免登入副本（規則要確認行程還屬於自己），再刪行程
+      const copies = await publicCopies(id);
+      await Promise.all(copies.map((c) => deleteDoc(c.ref)));
       await deleteDoc(doc(trips, id));
     },
   };
