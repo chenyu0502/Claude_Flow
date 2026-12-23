@@ -44,6 +44,9 @@ describe('animateScriptHandler', () => {
     const search = vi.fn().mockResolvedValue({ data: { ...SCRIPT, duration: 30 }, model: 'm1' });
     const r = await animateScriptHandler({ prompt: '貓', duration: 8 }, { GEMINI_API_KEY: 'server' }, { geminiKey: 'mine' }, { search });
     expect(search.mock.calls[0][0]).toMatchObject({ apiKey: 'mine', search: false });
+    // 日常動作：看報紙、玩呼拉圈（道具會自動準備）
+    const sys = search.mock.calls[0][0].systemInstruction;
+    for (const w of ['read 看報紙', 'hula 玩呼拉圈', 'newspaper 報紙', 'hulahoop 呼拉圈', 'water 澆水', 'phone 講電話']) expect(sys).toContain(w);
     expect(r.body).toMatchObject({ available: true, note: '兔子改成小狗', model: 'm1' });
     expect(r.body.script.duration).toBe(8);
     expect(r.body.script.note).toBeUndefined();
