@@ -15,7 +15,7 @@ export interface AnimateScriptResult {
 }
 
 export interface WriteScriptOptions {
-  /** 8、12、16 或 20 秒 */
+  /** 8、12、16、20、24 或 30 秒 */
   duration?: number;
   /** 使用者自己的 Gemini 金鑰（只放在請求標頭 X-Gemini-Key，後端優先使用） */
   geminiKey?: string;

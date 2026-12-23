@@ -8,6 +8,8 @@ describe('parseInput', () => {
   it('整理輸入，長度只接受 8、12、16', () => {
     expect(parseInput({ prompt: ' 貓咪搶魚 ', duration: 16 }).value).toEqual({ prompt: '貓咪搶魚', duration: 16 });
     expect(parseInput({ prompt: '貓咪', duration: 99 }).value.duration).toBe(12);
+    expect(parseInput({ prompt: '貓咪', duration: 30 }).value.duration).toBe(30);
+    expect(parseInput({ prompt: '貓咪', duration: 24 }).value.duration).toBe(24);
     expect(parseInput({ prompt: '貓咪' }).value.duration).toBe(12);
   });
   it('拒絕空白與過長的描述', () => {

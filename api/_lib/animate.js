@@ -13,7 +13,7 @@ import { describeError, resolveKey } from './flights.js';
 import { searchJson } from './gemini-search.js';
 
 export const PROMPT_MAX = 300;
-const DURATIONS = [8, 12, 16, 20];
+const DURATIONS = [8, 12, 16, 20, 24, 30];
 
 /**
  * 寫劇本用的模型順序。不同於旅遊規劃（要上網搜尋）：
@@ -72,7 +72,7 @@ ${VOCAB}
 12. 閃躲：被丟的人 duck 的 t 比對方 throw 的 t 晚 0.2 秒、dur 1.2（雪球飛到時正好蹲著）；故事說雪球打到後面的東西時，把那個東西（例如 snowman）放在被丟的人背後（從丟的人看過去更遠的地方）。
 13. 互丟、混戰：兩人輪流 throw，每 0.6～0.9 秒一次，至少來回 4 次。互瞪用 angry 或 look，target 填對方。
 14. 一次砸中好幾個人：throw 的 target 填陣列；被砸中的人接著 fall。坐在地上笑：先 sit（dur 約 1 秒），緊接著 laugh，會繼續坐著笑。
-15. 使用者指定的秒數最多 20 秒；事件多的故事把時間排滿，每個事件至少 1 秒讓觀眾看清楚。
+15. 使用者指定的秒數最多 30 秒；事件多的故事把時間排滿，每個事件至少 1 秒讓觀眾看清楚。
 只回覆一個 JSON 物件，不要其他文字。格式範例：
 ${EXAMPLE}`;
 
