@@ -46,7 +46,7 @@ describe('animateScriptHandler', () => {
     expect(search.mock.calls[0][0]).toMatchObject({ apiKey: 'mine', search: false });
     // 日常動作：看報紙、玩呼拉圈（道具會自動準備）
     const sys = search.mock.calls[0][0].systemInstruction;
-    for (const w of ['read 看報紙', 'hula 玩呼拉圈', 'newspaper 報紙', 'hulahoop 呼拉圈', 'water 澆水', 'phone 講電話', 'classroom 教室', 'supermarket 超市', 'playground 遊樂場', 'swing 盪鞦韆', 'slide 溜滑梯']) expect(sys).toContain(w);
+    for (const w of ['read 看報紙', 'hula 玩呼拉圈', 'newspaper 報紙', 'hulahoop 呼拉圈', 'water 澆水', 'phone 講電話', 'classroom 教室', 'supermarket 超市', 'playground 遊樂場', 'swing 盪鞦韆', 'slide 溜滑梯', 'pushswing 推鞦韆', 'seesaw 玩蹺蹺板']) expect(sys).toContain(w);
     expect(r.body).toMatchObject({ available: true, note: '兔子改成小狗', model: 'm1' });
     expect(r.body.script.duration).toBe(8);
     expect(r.body.script.note).toBeUndefined();
