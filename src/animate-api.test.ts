@@ -50,6 +50,18 @@ describe('speak', () => {
   });
 });
 
+describe('readLook', () => {
+  it('帶登入憑證、金鑰與圖片呼叫 /api/animate/look', async () => {
+    const { readLook } = await import('./animate-api');
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ available: true, look: { hair: 'bob' } }), { status: 200 }));
+    const r = await readLook(async () => 'tok', 'data:image/jpeg;base64,AAAA', { geminiKey: 'mine' }, fetchImpl);
+    expect(fetchImpl.mock.calls[0][0]).toBe('/api/animate/look');
+    expect(fetchImpl.mock.calls[0][1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Gemini-Key': 'mine' });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ image: 'data:image/jpeg;base64,AAAA' });
+    expect(r).toMatchObject({ available: true, look: { hair: 'bob' } });
+  });
+});
+
 describe('作品與角色的雲端存取', () => {
   it('有資料存取介面時，bridge 提供 loadData／saveData 並轉給它', async () => {
     const load = vi.fn().mockResolvedValue({ ok: true, value: [{ id: 'a' }] });

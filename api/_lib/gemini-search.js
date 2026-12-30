@@ -153,7 +153,7 @@ export function groundingSources(candidate) {
   return out;
 }
 
-async function callModel(target, { apiKey, systemInstruction, prompt, deadline, search = true, temperature, perModelTimeoutMs, thinking }) {
+async function callModel(target, { apiKey, systemInstruction, prompt, deadline, search = true, temperature, perModelTimeoutMs, thinking, images = [] }) {
   // 思考程度只有 Gemini 3 系列認得；其他模型不送，免得回 400
   const think = thinking && /^gemini-3/.test(target) ? { thinkingConfig: { thinkingLevel: thinking } } : {};
   const url = `${GEMINI_BASE}/models/${encodeURIComponent(target)}:generateContent`;
@@ -162,7 +162,7 @@ async function callModel(target, { apiKey, systemInstruction, prompt, deadline, 
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts: [...images.map(({ mimeType, data }) => ({ inlineData: { mimeType, data } })), { text: prompt }] }],
       // search: false 時不上網（例如動畫製作寫劇本），直接要求模型回 JSON
       ...(search ? { tools: [{ google_search: {} }] } : {}),
       generationConfig: search
@@ -196,7 +196,8 @@ async function callModel(target, { apiKey, systemInstruction, prompt, deadline, 
 /**
  * 開啟 Google 搜尋，請模型查詢後以 JSON 回覆。
  * @param {{ apiKey: string, model?: string, models?: string[], systemInstruction: string, prompt: string, search?: boolean, temperature?: number,
- *           perModelTimeoutMs?: number, deadline?: number, thinking?: string }} params
+ *           perModelTimeoutMs?: number, deadline?: number, thinking?: string, images?: { mimeType: string, data: string }[] }} params
+ *   images：要一起看的圖片（data 是 base64），放在提示詞前面。
  *   search 預設 true（開啟 Google 搜尋）；false 時不上網、要求模型直接回 JSON。
  *   models：自訂備援順序（取代預設的 DEFAULT_MODEL + FALLBACK_MODELS，model 仍排第一）。
  *   perModelTimeoutMs：單一模型最多等多久；不上網時回得快，縮短才能在模型卡住時還有時間換下一個。

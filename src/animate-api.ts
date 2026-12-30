@@ -46,6 +46,16 @@ export interface AnimateVoiceResult {
   usage?: { used: number; limit: number };
 }
 
+export interface AnimateLookResult {
+  available: boolean;
+  /** 角色外觀（欄位見 animation-studio 的 js/engine/looks.js），網頁端會再檢查一次 */
+  look?: Record<string, unknown>;
+  /** AI 說明哪些部分是推測的、哪些特徵做不出來 */
+  note?: string;
+  model?: string;
+  reason?: string;
+}
+
 export interface AnimateBridge {
   uid: string;
   /** 讀取雲端的作品（works）或角色（cast）；value 為 null 表示雲端還沒有存過 */
@@ -55,6 +65,8 @@ export interface AnimateBridge {
   writeScript(prompt: string, opts?: WriteScriptOptions): Promise<AnimateScriptResult>;
   /** 整部動畫的台詞一次配音（/api/animate/voice）；失敗時 available: false，網頁端改用瀏覽器內建語音 */
   speak(lines: VoiceLine[], opts?: { mood?: string; geminiKey?: string }): Promise<AnimateVoiceResult>;
+  /** 看人物圖片，填成角色外觀（/api/animate/look）；image 是縮小過的 data URL，伺服器不儲存 */
+  readLook(image: string, opts?: { geminiKey?: string }): Promise<AnimateLookResult>;
 }
 
 /** 呼叫動畫製作的 API：帶登入憑證與使用者金鑰，所有錯誤都轉成 available: false 與說明 */
@@ -114,6 +126,15 @@ export function speak(
   return callApi<AnimateVoiceResult>('/api/animate/voice', { lines, mood: opts.mood }, getIdToken, opts.geminiKey, '配音失敗', fetchImpl);
 }
 
+export function readLook(
+  getIdToken: () => Promise<string>,
+  image: string,
+  opts: { geminiKey?: string } = {},
+  fetchImpl: typeof fetch = fetch,
+): Promise<AnimateLookResult> {
+  return callApi<AnimateLookResult>('/api/animate/look', { image }, getIdToken, opts.geminiKey, '圖片分析失敗', fetchImpl);
+}
+
 export interface AnimateDataStore {
   load(kind: 'works' | 'cast'): Promise<{ ok: boolean; value?: unknown; reason?: string }>;
   save(kind: 'works' | 'cast', value: unknown): Promise<{ ok: boolean; reason?: string }>;
@@ -125,5 +146,6 @@ export function createAnimateBridge(uid: string, getIdToken: () => Promise<strin
     ...(data ? { loadData: (kind: 'works' | 'cast') => data.load(kind), saveData: (kind: 'works' | 'cast', value: unknown) => data.save(kind, value) } : {}),
     writeScript: (prompt, opts) => writeScript(getIdToken, prompt, opts),
     speak: (lines, opts) => speak(getIdToken, lines, opts),
+    readLook: (image, opts) => readLook(getIdToken, image, opts),
   };
 }
