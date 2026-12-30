@@ -38,9 +38,12 @@ export function injectGate(html, gateSrc, label = '室內設計') {
   return cleaned.slice(0, at) + block + cleaned.slice(at);
 }
 
-/** 下載 GitHub 原始碼壓縮檔並解壓到暫存目錄，回傳解壓後的根目錄。 */
-async function download(repo, ref, label, tmpPrefix) {
-  const url = `https://codeload.github.com/${repo}/tar.gz/refs/heads/${ref}`;
+/**
+ * 下載 GitHub 原始碼壓縮檔並解壓到暫存目錄，回傳解壓後的根目錄。
+ * 有 commit 編號時照編號下載：剛推上去就部署時，用分支名下載可能拿到 GitHub 快取的舊版。
+ */
+async function download(repo, ref, sha, label, tmpPrefix) {
+  const url = `https://codeload.github.com/${repo}/tar.gz/${sha ?? `refs/heads/${ref}`}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`下載${label}失敗：HTTP ${res.status}（${url}）`);
   const work = mkdtempSync(join(tmpdir(), tmpPrefix));
@@ -52,7 +55,7 @@ async function download(repo, ref, label, tmpPrefix) {
   return { work, out: join(work, top) };
 }
 
-/** 取得來源 commit（只用於記錄，失敗不影響建置）。 */
+/** 取得分支最新的 commit 編號；查不到時回 null，改用分支名下載。 */
 async function sourceCommit(repo, ref) {
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/commits/${ref}`, {
@@ -85,7 +88,8 @@ export async function fetchSubsite({ repo, ref, entries, target, gateSrc, label,
     return;
   }
 
-  const { work, out } = await download(repo, ref, label, `${tag}-`);
+  const commit = await sourceCommit(repo, ref);
+  const { work, out } = await download(repo, ref, commit, label, `${tag}-`);
   try {
     rmSync(target, { recursive: true, force: true });
     for (const entry of entries) {
@@ -94,7 +98,6 @@ export async function fetchSubsite({ repo, ref, entries, target, gateSrc, label,
       cpSync(from, join(target, entry), { recursive: true });
     }
     writeFileSync(indexPath, injectGate(readFileSync(indexPath, 'utf8'), gateSrc, label));
-    const commit = await sourceCommit(repo, ref);
     writeFileSync(
       join(target, 'source.json'),
       JSON.stringify({ repo, ref, commit, fetchedAt: new Date().toISOString() }, null, 2),
