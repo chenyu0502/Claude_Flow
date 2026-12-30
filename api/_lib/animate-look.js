@@ -27,15 +27,20 @@ export const LOOK_OPTIONS = {
     short: '短髮', buzz: '三分頭、極短髮', spiky: '刺蝟頭', bob: '鮑伯頭、及下巴的短髮', long: '長直髮（披著）', wavy: '長波浪捲髮（披著）', curly: '蓬蓬的捲髮、爆炸頭',
     ponytail: '單馬尾', bun: '一個包包頭', pigtails: '左右兩個髮髻', twintails: '雙馬尾', braid: '一條辮子', braids: '兩條辮子', bald: '光頭',
   },
+  beard: { none: '沒有鬍子', stubble: '短短的鬍渣', mustache: '只有嘴唇上面的八字鬍', goatee: '下巴的山羊鬍', full: '連到鬢角的落腮鬍', long: '垂到胸前的長鬍子' },
   outfit: {
     casual: 'T 恤或短袖＋短褲、短裙', street: '襯衫、外套＋牛仔褲、長褲', outdoor: '背心、無袖', suit: '男生西裝', office: '女生套裝', tuxedo: '男生燕尾服、打領結', uniform: '男生學生制服', skirt: '女生襯衫＋百褶裙（也是女生制服）',
     dress: '女生連身洋裝', gown: '公主禮服、長禮服', royal: '國王王子的王袍', classy: '復古紳士淑女裝＋高帽', sweater: '毛衣、長袖針織衫＋長褲', puffer: '羽絨外套', coat: '長大衣、風衣', sport: '運動服套裝、帽 T＋長褲', pajamas: '睡衣',
     soccer: '足球隊服', basketball: '籃球背心', swimsuit: '泳裝', chef: '廚師服', doctor: '醫師袍', worker: '工作服＋工程帽', soldier: '軍裝', cowboy: '牛仔', pirate: '海盜', ninja: '忍者', samurai: '男生武士袴', kimono: '和服、浴衣',
     knight: '騎士盔甲', viking: '維京人', mage: '巫師袍、女巫裝', elf: '精靈、綠衣尖帽',
   },
+  pattern: {
+    none: '素面', stripes: '橫條紋', pinstripe: '直條紋', plaid: '格紋', dots: '圓點', floral: '碎花、花卉', camo: '迷彩',
+    star: '胸前星星', heart: '胸前愛心', bolt: '胸前閃電', smile: '胸前笑臉', flower: '胸前一朵花', badge: '胸前其他圖案、文字、商標',
+  },
   fabric: { cotton: '棉', denim: '丹寧', linen: '亞麻', wool: '羊毛呢', knit: '針織', leather: '皮革', silk: '絲綢、亮面', metal: '金屬' },
 };
-export const LOOK_COLORS = ['skin', 'hairColor', 'eyes', 'main', 'second', 'accent', 'shoes'];
+export const LOOK_COLORS = ['skin', 'hairColor', 'eyes', 'main', 'second', 'accent', 'shoes', 'patternColor'];
 export const LOOK_ACCESSORIES = {
   glasses: '眼鏡', sunglasses: '墨鏡', headphones: '耳機', earmuffs: '耳罩', cap: '棒球帽', beanie: '毛帽', crown: '皇冠', scarf: '圍巾', necklace: '項鍊', backpack: '背包', watch: '手錶', handbag: '手提包', mittens: '手套',
 };
@@ -62,15 +67,18 @@ export const LOOK_INSTRUCTION = `你是動畫角色設計師。看使用者給�
   1. worker、cowboy、pirate、knight、mage、elf、classy、soldier 都自帶帽子或頭盔，圖裡的人頭上真的戴著那種帽子才能選
   2. 女生選 casual、street、outdoor、chef、doctor、office、skirt、dress、kimono、ninja、viking 時下身都是裙子；女生穿長褲要選 sport、sweater、puffer、coat、pajamas 其中一種
   3. 連身工作服、太空衣、賽車服這類長袖長褲的連身衣選 sport，main 和 second 填同一個顏色
+- beard：${table(LOOK_OPTIONS.beard)}
+- pattern：上衣、洋裝或外套上的圖案：${table(LOOK_OPTIONS.pattern)}
+- patternColor：圖案的顏色（main 填布料的底色，兩個顏色要不一樣）；沒有圖案就填空字串
 - fabric：${table(LOOK_OPTIONS.fabric)}
 - accessories：陣列，只列真的戴著或帶著的：${table(LOOK_ACCESSORIES)}
 - skin 膚色、hairColor 髮色、eyes 瞳孔色（看不清楚填 #2b2730）、shoes 鞋子
 - main 上衣（或洋裝、外套、袍子）的主色；second 褲子、裙子的顏色；accent 點綴色：圍巾、帽子、領帶、腰帶、圖案等最醒目的配件顏色
 - 西裝類（suit、office、tuxedo、uniform、royal）的 second 是裡面襯衫的顏色、accent 是領帶的顏色
-- note：繁體中文（台灣用語）一兩句，60 字以內，只寫兩種事：哪些部分是推測的、哪些特徵角色設定做不出來（例如鬍子、衣服上的圖案）。不要重複描述已經填好的外觀，不要出現英文代碼；都沒有就填空字串
+- note：繁體中文（台灣用語）一兩句，60 字以內，只寫兩種事：哪些部分是推測的、哪些特徵角色設定做不出來（例如刺青、衣服上的文字）。不要重複描述已經填好的外觀，不要出現英文代碼；都沒有就填空字串
 
 只回 JSON：
-{"person": true, "gender": "", "age": "", "height": "", "build": "", "skin": "", "hair": "", "hairColor": "", "eyes": "", "outfit": "", "fabric": "", "main": "", "second": "", "accent": "", "shoes": "", "accessories": [], "note": ""}`;
+{"person": true, "gender": "", "age": "", "height": "", "build": "", "skin": "", "hair": "", "hairColor": "", "beard": "", "eyes": "", "outfit": "", "pattern": "", "patternColor": "", "fabric": "", "main": "", "second": "", "accent": "", "shoes": "", "accessories": [], "note": ""}`;
 
 /** 檢查上傳的圖片；image 是 base64（可以帶 data: 開頭） */
 export function parseLookInput(input) {

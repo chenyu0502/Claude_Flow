@@ -22,6 +22,10 @@ describe('cleanLook', () => {
   it('只留認得的欄位與值', () => {
     expect(cleanLook(LOOK)).toEqual({ gender: 'female', age: 'adult', hair: 'bob', hairColor: '#aa3322', outfit: 'dress', main: '#112233', accessories: ['glasses'] });
   });
+  it('鬍子與衣服圖案', () => {
+    expect(cleanLook({ ...LOOK, beard: 'goatee', pattern: 'plaid', patternColor: '#FFFFFF' })).toMatchObject({ beard: 'goatee', pattern: 'plaid', patternColor: '#ffffff' });
+    expect(cleanLook({ ...LOOK, beard: 'x', pattern: 'zebra', patternColor: '' })).not.toHaveProperty('pattern');
+  });
   it('重點欄位太少當作失敗', () => {
     expect(cleanLook({ gender: 'male', outfit: 'toString' })).toBeNull();
     expect(cleanLook(null)).toBeNull();
