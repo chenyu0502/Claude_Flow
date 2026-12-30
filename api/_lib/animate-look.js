@@ -24,7 +24,7 @@ export const LOOK_OPTIONS = {
   height: { short: '嬌小', mid: '中等（看不出來就填這個）', tall: '高挑' },
   build: { slim: '纖瘦', regular: '標準（看不出來就填這個）', sturdy: '壯碩' },
   hair: {
-    short: '短髮', buzz: '三分頭、極短髮', spiky: '刺蝟頭', bob: '鮑伯頭、及下巴的短髮', long: '長直髮（披著）', wavy: '長波浪捲髮（披著）', curly: '蓬蓬的捲髮、爆炸頭',
+    short: '一般短髮、中分短髮', sidepart: '旁分短髮', fringe: '瀏海蓋住額頭的碎短髮', bowl: '西瓜皮、蘑菇頭（齊瀏海短髮）', slick: '往後梳、油頭、露出額頭的短髮', curlytop: '兩側推短、頭頂捲捲的短髮', mohawk: '莫霍克、龐克頭', buzz: '三分頭、極短髮', spiky: '刺蝟頭', bob: '鮑伯頭、及下巴的短髮', long: '長直髮（披著）', wavy: '長波浪捲髮（披著）', curly: '蓬蓬的捲髮、爆炸頭',
     ponytail: '單馬尾', bun: '一個包包頭', pigtails: '左右兩個髮髻', twintails: '雙馬尾', braid: '一條辮子', braids: '兩條辮子', bald: '光頭',
   },
   beard: { none: '沒有鬍子', stubble: '短短的鬍渣', mustache: '只有嘴唇上面的八字鬍', goatee: '下巴的山羊鬍', full: '連到鬢角的落腮鬍', long: '垂到胸前的長鬍子' },
