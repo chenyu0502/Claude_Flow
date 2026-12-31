@@ -63,7 +63,7 @@ ${VOCAB}
 3. 要和別人互動（hug、give、talk 給某人聽）之前，先用 walk、run 移動到對方旁邊。
 4. 丟東西用 throw，道具要先在手上（holder）或先 pickup；丟雪球不用事先準備，prop 填 snowball 即可。
 5. 鏡頭 3～6 個：從 wide 開始，在重要時刻用 medium 或 close 對準角色，最後回到 wide。
-6. 台詞（talk 的 text）每句 14 字以內；字幕 1～2 句，12 字以內；全部用台灣繁體中文。
+6. 台詞（talk 的 text）每句 14 字以內；字幕 1～2 句，12 字以內；全部用台灣繁體中文。台詞要像真人當下會說的話：對別人說的、對剛發生的事的反應；不要預告或解說自己接下來的動作（例如「看我的抄截！」「我要灌籃了！」「看我的厲害！」），使用者的故事裡有寫這句才用。
 7. 使用者要的東西引擎沒有時，用最接近的代替（例如獅子→老虎，狐狸、狼→狗，餐廳→家裡客廳，水族館→海底），並在 note 用一句話說明替換了什麼；沒有替換時 note 留空。
 8. 故事裡有「出現、找到、回來、離開」時，用畫面外的位置：例如走失的貓一開始放在 110，被找到時才 walk 進來；離開的角色最後 walk 到 -10 或 110。猛獸突然出現追人（例如「吼的一聲，暴龍出現，大家被追著跑」）：暴龍先放在畫面外，登場前 1 秒寫 roar（還在畫面外，聲音先到），接著 chase 從畫面外慢慢追進來（dur 3 秒左右），被追的人在暴龍一露面（chase 開始後約 1 秒）就 flee 逃跑，不要等暴龍追到身邊才跑。
 9. title 是 12 字以內的片名。
@@ -76,7 +76,8 @@ ${VOCAB}
 - 灌籃寫 {"do":"shoot","dunk":true,"prop":"籃球 id","dur":3.5}，從跑過來、起跳、扣籃、掛框到落地都包含在這一個動作裡，前面不要再寫跑到籃框旁邊（人會在離籃框 50 以外的地方起跑），這 3.5 秒內同一個人不要排別的動作，歡呼、說話排在灌籃結束之後。灌進的那一球對手不要寫 block；故事說灌籃被蓋掉才寫 block，灌籃加 miss: true。上籃一樣（layup: true，dur 2.8）。
 - 兩個人以上打球就是比賽：每個下場的人在 characters 加 team（"A" 或 "B"），兩隊人數差不多；同隊互相 throw 傳球，對手 guard 防守、steal 抄截、block 蓋火鍋、rebound 搶籃板，不要站著看。沒寫到的時間系統會自動讓大家防守和跑位，所以不用寫 idle、look，也不要從頭到尾只寫拿球的人。
 - 球員的 x、to 都在 10～90 之間，快攻也一樣，不要寫到畫面外（跑到畫面外是離場）。
-- 比賽的鏡頭用 wide，才看得到籃框和所有人；只有開場說話、最後慶祝才用 medium 或 close。
+- 場上只喊隊友之間真的會喊的短句：「這裡！」「傳給我！」「快攻！」「回防！」「守住他！」「籃板！」，進球後「好球！」「漂亮！」。抄截、過人、蓋火鍋、灌籃之前不說話（說了對手就知道了），做到之後再由隊友叫好；沒必要就不說，整場 1～3 句就夠。
+- 比賽的鏡頭用 wide，才看得到籃框和所有人；只有最後慶祝才用 medium 或 close。
 16. 使用者指定的秒數最多 30 秒；事件多的故事把時間排滿，每個事件至少 1 秒讓觀眾看清楚。
 只回覆一個 JSON 物件，不要其他文字。格式範例：
 ${EXAMPLE}`;
@@ -97,6 +98,20 @@ export function buildPrompt(v) {
 /** 模型回的劇本最基本的檢查：要是物件、要有角色與動作。細部的修正交給網頁端。 */
 export function looksLikeScript(data) {
   return !!data && typeof data === 'object' && Array.isArray(data.characters) && data.characters.length > 0 && Array.isArray(data.actions) && data.actions.length > 0;
+}
+
+const PLAY = '抄截|抄球|搶球|灌籃|扣籃|上籃|投籃|過人|運球|蓋火鍋|火鍋|快攻|三分|表演|厲害';
+const ANNOUNCE = new RegExp(`看我的|看我(來|怎麼)?(${PLAY})|看(好|仔細|清楚)了|我(現在|準備|這就)?(要|來|去)(${PLAY})`);
+/**
+ * 打籃球時沒有人會先預告自己的動作（「看我的抄截！」「我要灌籃了！」），AI 還是寫了就拿掉那句台詞；
+ * 使用者的故事裡自己寫的保留
+ */
+export function dropAnnouncements(script, story = '') {
+  const plain = (v) => String(v ?? '').replace(/[\s，。！？!?,.、~～「」]/g, '');
+  if (!Array.isArray(script.props) || !script.props.some((p) => p?.kind === 'basketball')) return script;
+  const told = plain(story);
+  const actions = script.actions.filter((a) => !(a?.do === 'talk' && ANNOUNCE.test(String(a.text ?? '')) && !told.includes(plain(a.text))));
+  return actions.length ? { ...script, actions } : script;
 }
 
 /**
@@ -140,7 +155,7 @@ export async function animateScriptHandler(input, env = {}, ctx = {}, deps = {})
     if (looksLikeScript(result.data)) {
       const { note = '', ...script } = result.data;
       script.duration = parsed.value.duration;
-      return { status: 200, noStore: true, body: { available: true, script, note: String(note ?? '').slice(0, 200), model: result.model } };
+      return { status: 200, noStore: true, body: { available: true, script: dropAnnouncements(script, parsed.value.prompt), note: String(note ?? '').slice(0, 200), model: result.model } };
     }
     lastError = new Error('劇本格式不完整');
   }

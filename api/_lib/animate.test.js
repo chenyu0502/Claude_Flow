@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { ANIMATE_BUDGET_MS, ANIMATE_MODELS, ANIMATE_MODEL_TIMEOUT_MS, animateScriptHandler, buildPrompt, describeAnimateError, looksLikeScript, parseInput } from './animate.js';
+import { ANIMATE_BUDGET_MS, ANIMATE_MODELS, ANIMATE_MODEL_TIMEOUT_MS, animateScriptHandler, buildPrompt, describeAnimateError, dropAnnouncements, looksLikeScript, parseInput } from './animate.js';
 
 const SCRIPT = { title: '測試', characters: [{ id: 'a', kind: 'cat' }], actions: [{ t: 0, who: 'a', do: 'jump' }], note: '兔子改成小狗' };
 
@@ -84,5 +84,17 @@ describe('animateScriptHandler', () => {
   });
   it('describeAnimateError 處理一般錯誤', () => {
     expect(describeAnimateError(new Error('boom'), 'server')).not.toMatch(/claude\.ai/);
+  });
+});
+
+describe('dropAnnouncements', () => {
+  const make = (...texts) => ({ props: [{ id: 'bb', kind: 'basketball' }], actions: [{ who: 'a', do: 'steal' }, ...texts.map((text) => ({ who: 'a', do: 'talk', text }))] });
+  const said = (s) => s.actions.filter((a) => a.do === 'talk').map((a) => a.text);
+  it('打籃球時拿掉預告自己動作的台詞，場上真的會喊的留著', () => {
+    expect(said(dropAnnouncements(make('看我的抄截！', '看我的厲害！', '大家看好了！', '我要灌籃了！', '看我灌籃', '快攻！', '傳給我！', '漂亮！這球灌得好！', '防守！')))).toEqual(['快攻！', '傳給我！', '漂亮！這球灌得好！', '防守！']);
+  });
+  it('使用者故事裡寫的台詞、不是打籃球的故事不動', () => {
+    expect(said(dropAnnouncements(make('看我的厲害！'), '小明說「看我的厲害」，然後灌籃'))).toEqual(['看我的厲害！']);
+    expect(said(dropAnnouncements({ ...make('看我的！'), props: [] }))).toEqual(['看我的！']);
   });
 });
